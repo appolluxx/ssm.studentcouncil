@@ -32,6 +32,11 @@ export function MapClient({ buildings }: { buildings: CampusBuilding[] }) {
       .filter((b): b is CampusBuilding => b !== null);
   }, [buildings, query, selectedBuildingId]);
 
+  const activePinIds = useMemo(
+    () => new Set(filteredBuildings.map((b) => b.id)),
+    [filteredBuildings]
+  );
+
   return (
     <div className="max-w-[1120px] mx-auto px-4 md:px-6 py-8 space-y-6">
       <div className="space-y-1">
@@ -39,9 +44,80 @@ export function MapClient({ buildings }: { buildings: CampusBuilding[] }) {
           แผนที่อาคารและค้นหาห้องเรียน
         </h1>
         <p className="text-[15px] text-[#4B5565]">
-          พิมพ์ชื่อห้อง เลขห้อง หรือบริการที่ต้องการ เช่น ยืมร่ม RED Day ทะเบียน หรือ โดม
+          แตะหมุดบนแผนผังโรงเรียนหรือพิมพ์ชื่อห้องและบริการ เช่น ยืมร่ม RED Day ทะเบียน หรือ โดม
         </p>
       </div>
+
+      {/* Interactive Architectural Campus Zone Pin Map */}
+      <section
+        aria-label="แผนผังจุดสำคัญในโรงเรียนสุรศักดิ์มนตรี"
+        className="bg-white rounded-2xl border border-[#0A0D16]/8 p-5 md:p-6 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[16px] font-semibold text-[#0A0D16]">
+            แผนผังจุดบริการและอาคารหลัก
+          </h2>
+          {selectedBuildingId !== "all" && (
+            <button
+              type="button"
+              onClick={() => setSelectedBuildingId("all")}
+              className="text-[13px] font-medium text-[#0B2499] hover:underline cursor-pointer"
+            >
+              แสดงทุกอาคารบนแผนผัง
+            </button>
+          )}
+        </div>
+
+        <div
+          className="relative w-full h-[260px] sm:h-[310px] rounded-2xl bg-[#F5F7FA] border border-[#0A0D16]/8 overflow-hidden"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(11,36,153,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(11,36,153,0.06) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+          }}
+        >
+          {/* Architectural Campus Orientation Labels */}
+          <div
+            aria-hidden="true"
+            className="absolute left-4 bottom-3 text-[11px] font-mono text-[#667085] bg-white/90 px-2.5 py-1 rounded-lg border border-[#0A0D16]/8"
+          >
+            ถนนวิภาวดีรังสิต (หน้าโรงเรียน)
+          </div>
+
+          {/* Clickable Building Pins */}
+          {buildings.map((b) => {
+            const isSelected = selectedBuildingId === b.id;
+            const isMatched = activePinIds.has(b.id);
+            return (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() =>
+                  setSelectedBuildingId(isSelected ? "all" : b.id)
+                }
+                style={{
+                  left: `${Math.max(12, Math.min(86, b.mapXPct))}%`,
+                  top: `${Math.max(16, Math.min(82, b.mapYPct))}%`,
+                }}
+                aria-pressed={isSelected}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-semibold border transition-colors cursor-pointer ${
+                  isSelected
+                    ? "bg-[#0B2499] text-white border-[#071661] z-20"
+                    : isMatched
+                      ? "bg-white text-[#0A0D16] border-[#0B2499]/35 hover:border-[#0B2499] z-10"
+                      : "bg-white/60 text-[#667085] border-[#D8DEE9] opacity-55"
+                }`}
+              >
+                <MapPin size={14} weight={isSelected ? "fill" : "regular"} aria-hidden="true" />
+                <span className="font-mono">{b.code}</span>
+                <span className="hidden sm:inline max-w-[120px] truncate">
+                  {b.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Search & Building Filter */}
       <div className="bg-white rounded-2xl border border-[#0A0D16]/8 p-5 space-y-4">

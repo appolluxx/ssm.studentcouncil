@@ -4,9 +4,12 @@ import { useState } from "react";
 import {
   CheckCircle,
   Copy,
+  Image as ImageIcon,
   MagnifyingGlass,
   WarningCircle,
+  X,
 } from "@phosphor-icons/react";
+import { compressImageToWebP } from "@/lib/image/compress";
 import type { FeedbackTicket, TicketStatus } from "@/types/portal";
 
 const FEEDBACK_CATEGORIES = [
@@ -25,11 +28,12 @@ const STATUS_LABEL: Record<TicketStatus, { text: string; classes: string }> = {
 };
 
 export function FeedbackClient() {
-  // Submit form state
   const [category, setCategory] = useState(FEEDBACK_CATEGORIES[0]);
   const [title, setTitle] = useState("");
   const [detail, setDetail] = useState("");
   const [location, setLocation] = useState("");
+  const [attachmentUrl, setAttachmentUrl] = useState<string>("");
+  const [attachmentMeta, setAttachmentMeta] = useState<string | null>(null);
   const [isAnonymousPublic, setIsAnonymousPublic] = useState(true);
   const [studentCode, setStudentCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -42,6 +46,19 @@ export function FeedbackClient() {
   const [searching, setSearching] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [foundTicket, setFoundTicket] = useState<FeedbackTicket | null>(null);
+
+  async function handleAttachPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageToWebP(file, 1000, 0.78);
+      setAttachmentUrl(compressed.dataUrl);
+      const kb = Math.max(1, Math.round(compressed.sizeBytes / 1024));
+      setAttachmentMeta(`แนบภาพแล้ว (บีบอัด WebP ${kb} KB)`);
+    } catch {
+      setAttachmentMeta("ไม่สามารถอ่านภาพที่เลือกได้ กรุณาลองไฟล์อื่น");
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -58,6 +75,7 @@ export function FeedbackClient() {
           title,
           detail,
           location,
+          attachmentUrl: attachmentUrl || undefined,
           isAnonymousPublic,
           studentCode,
         }),
@@ -72,6 +90,8 @@ export function FeedbackClient() {
       setTitle("");
       setDetail("");
       setLocation("");
+      setAttachmentUrl("");
+      setAttachmentMeta(null);
       setStudentCode("");
     } catch {
       setSubmitError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่");
@@ -120,7 +140,7 @@ export function FeedbackClient() {
           แจ้งปัญหาและข้อเสนอแนะถึงสภา
         </h1>
         <p className="text-[15px] text-[#4B5565]">
-          ส่งข้อเสนอแนะหรือแจ้งจุดชำรุดในโรงเรียนได้โดยไม่ต้องเปิดเผยชื่อ พร้อมรับรหัสติดตามสถานะ
+          ส่งข้อเสนอแนะหรือแจ้งจุดชำรุดในโรงเรียนได้โดยไม่ต้องเปิดเผยชื่อ พร้อมแนบภาพและรับรหัสติดตามสถานะ
         </p>
       </div>
 
@@ -210,6 +230,47 @@ export function FeedbackClient() {
               placeholder="อธิบายปัญหาหรือข้อเสนอแนะเพื่อให้สภาประสานงานกับฝ่ายที่เกี่ยวข้องได้ตรงจุด"
               className="w-full p-3.5 rounded-xl bg-white border border-[#D8DEE9] text-[14px] text-[#0A0D16] placeholder:text-[#667085] leading-relaxed"
             />
+          </div>
+
+          {/* Optional WebP Photo Attachment */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#F5F7FA] hover:bg-[#E2E8FB] text-[#0B2499] text-[13px] font-semibold cursor-pointer transition-colors">
+                <ImageIcon size={16} aria-hidden="true" />
+                <span>แนบภาพประกอบ (ไม่บังคับ)</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAttachPhoto}
+                  className="sr-only"
+                />
+              </label>
+              {attachmentMeta && (
+                <span className="text-[12px] text-[#0F633A] font-medium">
+                  {attachmentMeta}
+                </span>
+              )}
+              {attachmentUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttachmentUrl("");
+                    setAttachmentMeta(null);
+                  }}
+                  className="inline-flex items-center gap-1 text-[12px] text-[#B51220] hover:underline cursor-pointer"
+                >
+                  <X size={14} aria-hidden="true" />
+                  <span>ลบภาพ</span>
+                </button>
+              )}
+            </div>
+            {attachmentUrl && (
+              <img
+                src={attachmentUrl}
+                alt="ภาพประกอบที่แนบ"
+                className="w-36 h-24 object-cover rounded-xl border border-[#0A0D16]/10"
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -402,6 +463,13 @@ export function FeedbackClient() {
                   <p className="text-[13px] text-[#667085]">
                     บริเวณ {foundTicket.location}
                   </p>
+                )}
+                {foundTicket.attachmentUrl && (
+                  <img
+                    src={foundTicket.attachmentUrl}
+                    alt="ภาพประกอบเรื่องที่แจ้ง"
+                    className="mt-2 w-40 h-28 object-cover rounded-xl border border-[#0A0D16]/10"
+                  />
                 )}
               </div>
 

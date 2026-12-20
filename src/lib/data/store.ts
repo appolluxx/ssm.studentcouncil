@@ -3,17 +3,27 @@ import fs from "fs";
 import path from "path";
 import type {
   AdminRole,
+  AdminSnapshot,
   AuditLogEntry,
   BorrowItem,
+  BorrowStatus,
+  BorrowTransactionRecord,
   CampItem,
   CampusBuilding,
+  CampusRoom,
   ContentStatus,
   EventItem,
   FeedbackTicket,
   MemberItem,
+  MemberTier,
   NewsItem,
   PollItem,
+  PollResultVisibility,
   PortfolioItem,
+  PublicSnapshot,
+  SiteSettings,
+  StudentRecordInternal,
+  StudentRosterSummary,
   TicketStatus,
 } from "@/types/portal";
 import { hashValue } from "@/lib/auth/student-session";
@@ -29,22 +39,39 @@ import {
   INITIAL_NEWS,
   INITIAL_POLLS,
   INITIAL_PORTFOLIOS,
+  INITIAL_SITE_SETTINGS,
   SCHOOL_QUICK_LINKS,
   SITE_IDENTITY,
-  TIMELINE_STEPS,
 } from "./seed-data";
 
+export type WorkflowEntityType =
+  | "news"
+  | "event"
+  | "poll"
+  | "camp"
+  | "portfolio"
+  | "member";
+
+export type DeletableEntityType =
+  | WorkflowEntityType
+  | "borrow_item"
+  | "campus_room";
+
 export interface LocalStoreState {
+  settings: SiteSettings;
   news: NewsItem[];
   events: EventItem[];
   polls: PollItem[];
   pollVoterHashes: Record<string, string[]>; // Separate from option votes (secret ballot!)
   feedback: FeedbackTicket[];
   borrowItems: BorrowItem[];
+  borrowTransactions: BorrowTransactionRecord[];
   buildings: CampusBuilding[];
   camps: CampItem[];
   portfolios: PortfolioItem[];
   members: MemberItem[];
+  students: StudentRecordInternal[];
+  enforceStrictRoster: boolean;
   auditLogs: AuditLogEntry[];
 }
 
@@ -53,17 +80,68 @@ const DATA_FILE = path.join(DATA_DIR, "local-store.json");
 
 function buildDefaultState(): LocalStoreState {
   return {
+    settings: structuredClone(INITIAL_SITE_SETTINGS),
     news: structuredClone(INITIAL_NEWS),
     events: structuredClone(INITIAL_EVENTS),
     polls: structuredClone(INITIAL_POLLS),
     pollVoterHashes: {},
     feedback: structuredClone(INITIAL_FEEDBACK),
     borrowItems: structuredClone(INITIAL_BORROW_ITEMS),
+    borrowTransactions: [],
     buildings: structuredClone(INITIAL_BUILDINGS),
     camps: structuredClone(INITIAL_CAMPS),
     portfolios: structuredClone(INITIAL_PORTFOLIOS),
     members: structuredClone(INITIAL_MEMBERS),
+    students: [],
+    enforceStrictRoster: false,
     auditLogs: structuredClone(INITIAL_AUDIT_LOGS),
+  };
+}
+
+function hydrateState(raw: Partial<LocalStoreState>): LocalStoreState {
+  const defaults = buildDefaultState();
+  return {
+    settings: {
+      ...defaults.settings,
+      ...(raw.settings ?? {}),
+      timelineSteps:
+        raw.settings?.timelineSteps && raw.settings.timelineSteps.length > 0
+          ? raw.settings.timelineSteps
+          : defaults.settings.timelineSteps,
+    },
+    news: Array.isArray(raw.news) ? raw.news : defaults.news,
+    events: Array.isArray(raw.events) ? raw.events : defaults.events,
+    polls: Array.isArray(raw.polls)
+      ? raw.polls.map((p) => ({
+          ...p,
+          resultVisibility: p.resultVisibility ?? "always",
+        }))
+      : defaults.polls,
+    pollVoterHashes: raw.pollVoterHashes ?? {},
+    feedback: Array.isArray(raw.feedback) ? raw.feedback : defaults.feedback,
+    borrowItems: Array.isArray(raw.borrowItems)
+      ? raw.borrowItems
+      : defaults.borrowItems,
+    borrowTransactions: Array.isArray(raw.borrowTransactions)
+      ? raw.borrowTransactions
+      : [],
+    buildings: Array.isArray(raw.buildings)
+      ? raw.buildings.map((b, i) => ({
+          ...b,
+          mapXPct: typeof b.mapXPct === "number" ? b.mapXPct : 25 + i * 18,
+          mapYPct: typeof b.mapYPct === "number" ? b.mapYPct : 40 + (i % 2) * 24,
+        }))
+      : defaults.buildings,
+    camps: Array.isArray(raw.camps) ? raw.camps : defaults.camps,
+    portfolios: Array.isArray(raw.portfolios)
+      ? raw.portfolios
+      : defaults.portfolios,
+    members: Array.isArray(raw.members) ? raw.members : defaults.members,
+    students: Array.isArray(raw.students) ? raw.students : [],
+    enforceStrictRoster: Boolean(raw.enforceStrictRoster),
+    auditLogs: Array.isArray(raw.auditLogs)
+      ? raw.auditLogs
+      : defaults.auditLogs,
   };
 }
 
@@ -78,10 +156,11 @@ function readState(): LocalStoreState {
   try {
     if (fs.existsSync(DATA_FILE)) {
       const raw = fs.readFileSync(DATA_FILE, "utf8");
-      const parsed = JSON.parse(raw) as LocalStoreState;
+      const parsed = JSON.parse(raw) as Partial<LocalStoreState>;
       if (parsed && Array.isArray(parsed.news)) {
-        memoryState = parsed;
-        return parsed;
+        const hydrated = hydrateState(parsed);
+        memoryState = hydrated;
+        return hydrated;
       }
     }
   } catch {
@@ -130,17 +209,34 @@ function appendAudit(
     createdAt: new Date().toISOString(),
     ...entry,
   });
-  state.auditLogs = state.auditLogs.slice(0, 100);
+  state.auditLogs = state.auditLogs.slice(0, 200);
+}
+
+function buildStudentSummary(state: LocalStoreState): StudentRosterSummary {
+  const byGrade: Record<string, number> = {};
+  let activeCount = 0;
+  for (const s of state.students) {
+    if (!s.isActive) continue;
+    activeCount += 1;
+    const key = s.gradeLevel || "ไม่ระบุชั้น";
+    byGrade[key] = (byGrade[key] ?? 0) + 1;
+  }
+  return {
+    totalStudents: activeCount,
+    enforceStrictRoster: state.enforceStrictRoster,
+    byGrade,
+  };
 }
 
 // ----------------------------------------------------------------------------
 // Public Read Queries (Strictly published items only!)
 // ----------------------------------------------------------------------------
-export function getPublicSnapshot() {
+export function getPublicSnapshot(): PublicSnapshot {
   const state = readState();
   return {
     identity: SITE_IDENTITY,
-    timeline: TIMELINE_STEPS,
+    settings: state.settings,
+    timeline: state.settings.timelineSteps,
     schoolLinks: SCHOOL_QUICK_LINKS,
     projects: COUNCIL_PROJECTS,
     news: state.news.filter((n) => n.status === "published"),
@@ -167,6 +263,56 @@ export function getPublishedNewsBySlug(slug: string): NewsItem | null {
   );
 }
 
+export function getPublishedPollBySlug(slug: string): PollItem | null {
+  const state = readState();
+  return (
+    state.polls.find((p) => p.slug === slug && p.status === "published") ?? null
+  );
+}
+
+// ----------------------------------------------------------------------------
+// Student Verification (Server-Side Roster Check)
+// ----------------------------------------------------------------------------
+export function verifyStudentCodeLocal(studentCode: string):
+  | {
+      ok: true;
+      studentId: string;
+      studentCode: string;
+      maskedCode: string;
+      gradeLevel?: string;
+    }
+  | { ok: false; status: number; message: string } {
+  const clean = studentCode.replace(/\D/g, "");
+  if (!/^[0-9]{5}$/.test(clean)) {
+    return {
+      ok: false,
+      status: 400,
+      message: "กรุณากรอกเลขประจำตัวนักเรียนเป็นตัวเลขครบ 5 หลัก",
+    };
+  }
+
+  const state = readState();
+  const matched = state.students.find(
+    (s) => s.studentCode === clean && s.isActive
+  );
+
+  if (state.enforceStrictRoster && state.students.length > 0 && !matched) {
+    return {
+      ok: false,
+      status: 403,
+      message: "ไม่พบรหัสนักเรียนนี้ในรายชื่อผู้มีสิทธิ์ปีการศึกษาปัจจุบัน",
+    };
+  }
+
+  return {
+    ok: true,
+    studentId: matched?.id ?? `local-stu-${hashValue(clean).slice(0, 12)}`,
+    studentCode: clean,
+    maskedCode: `***${clean.slice(-2)}`,
+    gradeLevel: matched?.gradeLevel,
+  };
+}
+
 // ----------------------------------------------------------------------------
 // Secret Ballot Voting (1-per-student server check + unlinkable ballot tally)
 // ----------------------------------------------------------------------------
@@ -177,6 +323,16 @@ export function castSecretBallotLocal(
 ):
   | { ok: true; poll: PollItem; message: string }
   | { ok: false; status: number; code: string; message: string } {
+  const verify = verifyStudentCodeLocal(studentCode);
+  if (!verify.ok) {
+    return {
+      ok: false,
+      status: verify.status,
+      code: "STUDENT_NOT_VERIFIED",
+      message: verify.message,
+    };
+  }
+
   const state = readState();
   const poll = state.polls.find(
     (p) => p.slug === pollSlug && p.status === "published"
@@ -211,7 +367,7 @@ export function castSecretBallotLocal(
   }
 
   // Secret ballot separation: hash student code into participation set ONLY
-  const voterKey = hashValue(`${poll.id}:${studentCode}`);
+  const voterKey = hashValue(`${poll.id}:${verify.studentCode}`);
   const voters = state.pollVoterHashes[poll.id] ?? [];
   if (voters.includes(voterKey)) {
     return {
@@ -242,11 +398,15 @@ export function createFeedbackTicketLocal(input: {
   title: string;
   detail: string;
   location: string;
+  attachmentUrl?: string;
   isAnonymousPublic: boolean;
 }): FeedbackTicket {
   const state = readState();
-  const num = crypto.randomInt(1000, 9999);
-  const ticketCode = `SSM${num}`;
+  let ticketCode = `SSM${crypto.randomInt(1000, 9999)}`;
+  while (state.feedback.some((f) => f.ticketCode === ticketCode)) {
+    ticketCode = `SSM${crypto.randomInt(1000, 9999)}`;
+  }
+
   const now = new Date().toISOString();
   const ticket: FeedbackTicket = {
     id: `fb-${crypto.randomUUID().slice(0, 8)}`,
@@ -255,6 +415,7 @@ export function createFeedbackTicketLocal(input: {
     title: input.title,
     detail: input.detail,
     location: input.location,
+    attachmentUrl: input.attachmentUrl || undefined,
     isAnonymousPublic: input.isAnonymousPublic,
     status: "new",
     createdAt: now,
@@ -279,7 +440,7 @@ export function lookupFeedbackTicketLocal(
 }
 
 // ----------------------------------------------------------------------------
-// QR Borrow Checkout / Return (Atomic single-borrow lock)
+// QR Borrow Checkout / Return (Atomic single-borrow lock + transaction log)
 // ----------------------------------------------------------------------------
 export function performBorrowActionLocal(input: {
   itemCode: string;
@@ -297,10 +458,11 @@ export function performBorrowActionLocal(input: {
   }
 
   if (input.action === "checkout") {
-    if (!input.studentCode || !/^[0-9]{5}$/.test(input.studentCode)) {
+    const verify = verifyStudentCodeLocal(input.studentCode || "");
+    if (!verify.ok) {
       return {
         ok: false,
-        status: 400,
+        status: verify.status,
         message: "กรุณากรอกรหัสประจำตัวนักเรียน 5 หลักก่อนยืมอุปกรณ์",
       };
     }
@@ -311,9 +473,23 @@ export function performBorrowActionLocal(input: {
         message: "อุปกรณ์ชิ้นนี้ถูกยืมอยู่หรือไม่พร้อมให้บริการ",
       };
     }
+    const now = new Date();
+    const dueIso = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+    const masked = `รหัส ${verify.maskedCode}`;
     item.status = "borrowed";
-    item.borrowedByMasked = `รหัส ***${input.studentCode.slice(-2)}`;
-    item.dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    item.borrowedByMasked = masked;
+    item.dueAt = dueIso;
+
+    state.borrowTransactions.unshift({
+      id: `tx-${crypto.randomUUID().slice(0, 8)}`,
+      itemCode: item.itemCode,
+      itemName: item.name,
+      studentCodeMasked: masked,
+      borrowedAt: now.toISOString(),
+      dueAt: dueIso,
+    });
+    state.borrowTransactions = state.borrowTransactions.slice(0, 200);
+
     writeState(state);
     return {
       ok: true,
@@ -333,6 +509,14 @@ export function performBorrowActionLocal(input: {
   item.status = "available";
   item.borrowedByMasked = undefined;
   item.dueAt = undefined;
+
+  const activeTx = state.borrowTransactions.find(
+    (t) => t.itemCode === item.itemCode && !t.returnedAt
+  );
+  if (activeTx) {
+    activeTx.returnedAt = new Date().toISOString();
+  }
+
   writeState(state);
   return {
     ok: true,
@@ -342,16 +526,23 @@ export function performBorrowActionLocal(input: {
 }
 
 // ----------------------------------------------------------------------------
-// Admin CMS Operations & Approval Workflow RBAC
+// Admin CMS Operations & Approval Workflow RBAC (ALL 10 Modules)
 // ----------------------------------------------------------------------------
-export function getAdminSnapshot() {
+export function getAdminSnapshot(): AdminSnapshot {
   const state = readState();
   return {
+    settings: state.settings,
     news: state.news,
     events: state.events,
-    feedback: state.feedback,
     polls: state.polls,
+    camps: state.camps,
+    portfolios: state.portfolios,
+    members: state.members.slice().sort((a, b) => a.sortOrder - b.sortOrder),
+    buildings: state.buildings,
+    feedback: state.feedback,
     borrowItems: state.borrowItems,
+    borrowTransactions: state.borrowTransactions,
+    studentSummary: buildStudentSummary(state),
     auditLogs: state.auditLogs,
   };
 }
@@ -447,9 +638,297 @@ export function createAdminEventLocal(input: {
   return item;
 }
 
+export function createAdminPollLocal(input: {
+  title: string;
+  description: string;
+  endsAt: string;
+  options: { label: string; description: string }[];
+  resultVisibility: PollResultVisibility;
+  submitForReview: boolean;
+  actorName: string;
+  actorRole: AdminRole;
+}): PollItem {
+  const state = readState();
+  const status: ContentStatus = input.submitForReview
+    ? "pending_review"
+    : "draft";
+  const poll: PollItem = {
+    id: `poll-${crypto.randomUUID().slice(0, 8)}`,
+    slug: slugify(input.title),
+    title: input.title,
+    description: input.description,
+    startsAt: new Date().toISOString(),
+    endsAt: input.endsAt,
+    requiresVerification: true,
+    isSecretBallot: true,
+    resultVisibility: input.resultVisibility,
+    status,
+    options: input.options.map((opt, idx) => ({
+      id: `opt-${crypto.randomUUID().slice(0, 6)}-${idx + 1}`,
+      label: opt.label,
+      description: opt.description,
+      votes: 0,
+    })),
+    totalVotes: 0,
+  };
+  state.polls.unshift(poll);
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: input.submitForReview ? "submit" : "create",
+    entityType: "poll",
+    entityId: poll.id,
+    summary: `${input.submitForReview ? "ส่งตรวจ" : "สร้างร่าง"}โหวต: ${poll.title}`,
+  });
+  writeState(state);
+  return poll;
+}
+
+export function createAdminCampLocal(input: {
+  title: string;
+  organizer: string;
+  description?: string;
+  targetGrades: string;
+  deadlineLabel: string;
+  applyUrl: string;
+  tags: string[];
+  submitForReview: boolean;
+  actorName: string;
+  actorRole: AdminRole;
+}): CampItem {
+  const state = readState();
+  const status: ContentStatus = input.submitForReview
+    ? "pending_review"
+    : "draft";
+  const camp: CampItem = {
+    id: `camp-${crypto.randomUUID().slice(0, 8)}`,
+    slug: slugify(input.title),
+    title: input.title,
+    organizer: input.organizer,
+    description: input.description || "",
+    targetGrades: input.targetGrades,
+    deadlineLabel: input.deadlineLabel,
+    applyUrl: input.applyUrl || "/calendar",
+    tags: input.tags.length > 0 ? input.tags : ["กิจกรรม"],
+    status,
+  };
+  state.camps.unshift(camp);
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: input.submitForReview ? "submit" : "create",
+    entityType: "camp",
+    entityId: camp.id,
+    summary: `${input.submitForReview ? "ส่งตรวจ" : "สร้างร่าง"}ค่าย: ${camp.title}`,
+  });
+  writeState(state);
+  return camp;
+}
+
+export function createAdminPortfolioLocal(input: {
+  ownerDisplayName: string;
+  graduationYearBe: number;
+  university: string;
+  faculty: string;
+  admissionRound: string;
+  fileUrl: string;
+  consentConfirmed: boolean;
+  submitForReview: boolean;
+  actorName: string;
+  actorRole: AdminRole;
+}): PortfolioItem {
+  const state = readState();
+  const status: ContentStatus = input.submitForReview
+    ? "pending_review"
+    : "draft";
+  const item: PortfolioItem = {
+    id: `pf-${crypto.randomUUID().slice(0, 8)}`,
+    slug: slugify(`${input.faculty}-${input.university}`),
+    ownerDisplayName: input.ownerDisplayName,
+    graduationYearBe: input.graduationYearBe,
+    university: input.university,
+    faculty: input.faculty,
+    admissionRound: input.admissionRound,
+    fileUrl: input.fileUrl,
+    consentConfirmed: input.consentConfirmed,
+    status,
+  };
+  state.portfolios.unshift(item);
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: input.submitForReview ? "submit" : "create",
+    entityType: "portfolio",
+    entityId: item.id,
+    summary: `${input.submitForReview ? "ส่งตรวจ" : "สร้างร่าง"}พอร์ตรุ่นพี่: ${item.faculty} (${item.university})`,
+  });
+  writeState(state);
+  return item;
+}
+
+export function createAdminMemberLocal(input: {
+  fullName: string;
+  position: string;
+  department: string;
+  tier: MemberTier;
+  sortOrder?: number;
+  submitForReview: boolean;
+  actorName: string;
+  actorRole: AdminRole;
+}): MemberItem {
+  const state = readState();
+  const status: ContentStatus = input.submitForReview
+    ? "pending_review"
+    : "draft";
+  const maxOrder = state.members.reduce(
+    (max, m) => Math.max(max, m.sortOrder),
+    0
+  );
+  const member: MemberItem = {
+    id: `m-${crypto.randomUUID().slice(0, 8)}`,
+    fullName: input.fullName,
+    position: input.position,
+    department: input.department,
+    tier: input.tier,
+    sortOrder: input.sortOrder ?? maxOrder + 1,
+    status,
+  };
+  state.members.push(member);
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: input.submitForReview ? "submit" : "create",
+    entityType: "member",
+    entityId: member.id,
+    summary: `เพิ่มรายชื่อทำเนียบ ก.น.: ${member.fullName} (${member.position})`,
+  });
+  writeState(state);
+  return member;
+}
+
+export function createAdminBorrowItemLocal(input: {
+  itemCode: string;
+  category: "umbrella" | "sport" | "equipment";
+  name: string;
+  condition: string;
+  locationNote: string;
+  actorName: string;
+  actorRole: AdminRole;
+}): { ok: true; item: BorrowItem } | { ok: false; status: number; message: string } {
+  const state = readState();
+  const cleanCode = input.itemCode.trim().toUpperCase();
+  if (state.borrowItems.some((b) => b.itemCode.toUpperCase() === cleanCode)) {
+    return {
+      ok: false,
+      status: 409,
+      message: `รหัสอุปกรณ์ ${cleanCode} มีอยู่ในระบบแล้ว`,
+    };
+  }
+  const item: BorrowItem = {
+    id: `item-${crypto.randomUUID().slice(0, 8)}`,
+    itemCode: cleanCode,
+    category: input.category,
+    name: input.name,
+    condition: input.condition || "ปกติ",
+    status: "available",
+    locationNote: input.locationNote || "หน้าห้องสภานักเรียน",
+  };
+  state.borrowItems.push(item);
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: "create",
+    entityType: "borrow_item",
+    entityId: item.itemCode,
+    summary: `เพิ่มอุปกรณ์ QR: ${item.itemCode} ${item.name}`,
+  });
+  writeState(state);
+  return { ok: true, item };
+}
+
+export function updateBorrowItemStatusLocal(input: {
+  id: string;
+  status?: BorrowStatus;
+  condition?: string;
+  locationNote?: string;
+  actorName: string;
+  actorRole: AdminRole;
+}): { ok: true; item: BorrowItem } | { ok: false; status: number; message: string } {
+  const state = readState();
+  const item = state.borrowItems.find(
+    (b) => b.id === input.id || b.itemCode.toUpperCase() === input.id.toUpperCase()
+  );
+  if (!item) {
+    return { ok: false, status: 404, message: "ไม่พบอุปกรณ์ที่ระบุ" };
+  }
+  if (input.status) {
+    item.status = input.status;
+    if (input.status === "available") {
+      item.borrowedByMasked = undefined;
+      item.dueAt = undefined;
+    }
+  }
+  if (input.condition) item.condition = input.condition;
+  if (input.locationNote) item.locationNote = input.locationNote;
+
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: "update",
+    entityType: "borrow_item",
+    entityId: item.itemCode,
+    summary: `อัปเดตอุปกรณ์ ${item.itemCode} สถานะ ${item.status}`,
+  });
+  writeState(state);
+  return { ok: true, item };
+}
+
+export function createAdminCampusRoomLocal(input: {
+  buildingId: string;
+  floor: string;
+  roomCode: string;
+  roomName: string;
+  roomType: string;
+  keywords: string[];
+  actorName: string;
+  actorRole: AdminRole;
+}): { ok: true; room: CampusRoom } | { ok: false; status: number; message: string } {
+  if (input.actorRole === "editor") {
+    return {
+      ok: false,
+      status: 403,
+      message: "เฉพาะ Approver หรือ Super Admin เท่านั้นที่แก้ไขแผนที่อาคารได้",
+    };
+  }
+  const state = readState();
+  const building = state.buildings.find((b) => b.id === input.buildingId);
+  if (!building) {
+    return { ok: false, status: 404, message: "ไม่พบอาคารที่เลือก" };
+  }
+  const room: CampusRoom = {
+    id: `r-${crypto.randomUUID().slice(0, 8)}`,
+    floor: input.floor,
+    roomCode: input.roomCode,
+    roomName: input.roomName,
+    roomType: input.roomType || "ห้องเรียน",
+    keywords: input.keywords,
+  };
+  building.rooms.push(room);
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: "create",
+    entityType: "campus_room",
+    entityId: room.id,
+    summary: `เพิ่มห้อง ${room.roomCode} ${room.roomName} ใน ${building.name}`,
+  });
+  writeState(state);
+  return { ok: true, room };
+}
+
 export function transitionContentStatusLocal(input: {
   id: string;
-  entityType: "news" | "event";
+  entityType: WorkflowEntityType;
   status?: ContentStatus;
   reviewNote?: string;
   title?: string;
@@ -463,7 +942,11 @@ export function transitionContentStatusLocal(input: {
   actorName: string;
   actorRole: AdminRole;
 }):
-  | { ok: true; item: NewsItem | EventItem; previousStatus: ContentStatus }
+  | {
+      ok: true;
+      item: NewsItem | EventItem | PollItem | CampItem | PortfolioItem | MemberItem;
+      previousStatus: ContentStatus;
+    }
   | { ok: false; status: number; message: string } {
   // Enforce RBAC strictly: editors CANNOT self-publish, reject, or archive!
   if (
@@ -475,12 +958,29 @@ export function transitionContentStatusLocal(input: {
     return {
       ok: false,
       status: 403,
-      message: "สิทธิ์ Editor ไม่สามารถอนุมัติเผยแพร่ได้ ต้องให้ประธานหรือครูที่ปรึกษาอนุมัติ",
+      message:
+        "สิทธิ์ Editor ไม่สามารถอนุมัติเผยแพร่ได้ ต้องให้ประธานหรือครูที่ปรึกษาอนุมัติ",
     };
   }
 
   const state = readState();
-  const collection = input.entityType === "news" ? state.news : state.events;
+  const collectionMap = {
+    news: state.news,
+    event: state.events,
+    poll: state.polls,
+    camp: state.camps,
+    portfolio: state.portfolios,
+    member: state.members,
+  };
+  const collection = collectionMap[input.entityType] as (
+    | NewsItem
+    | EventItem
+    | PollItem
+    | CampItem
+    | PortfolioItem
+    | MemberItem
+  )[];
+
   const target = collection.find((x) => x.id === input.id);
   if (!target) {
     return { ok: false, status: 404, message: "ไม่พบรายการที่ต้องการปรับสถานะ" };
@@ -494,30 +994,56 @@ export function transitionContentStatusLocal(input: {
     };
   }
 
-  const previousStatus = target.status;
-  if (input.title) target.title = input.title;
-  if (input.category) target.category = input.category;
+  // PDPA rule: portfolio cannot be published without owner consent!
+  if (
+    input.entityType === "portfolio" &&
+    input.status === "published" &&
+    "consentConfirmed" in target &&
+    !target.consentConfirmed
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      message: "ไม่สามารถเผยแพร่พอร์ตโฟลิโอได้จนกว่าจะยืนยันความยินยอมจากเจ้าของผลงาน",
+    };
+  }
 
-  if ("summary" in target) {
+  const previousStatus = target.status;
+
+  if (input.entityType === "news" && "summary" in target) {
+    if (input.title) target.title = input.title;
+    if (input.category) target.category = input.category;
     if (input.summary) target.summary = input.summary;
     if (typeof input.contentMd === "string") target.contentMd = input.contentMd;
     target.updatedAt = new Date().toISOString();
-  } else {
+    if (input.status === "published" && !target.publishedAt) {
+      target.publishedAt = new Date().toISOString();
+    }
+    if (typeof input.reviewNote === "string") target.reviewNote = input.reviewNote;
+  } else if (input.entityType === "event" && "dateIso" in target) {
+    if (input.title) target.title = input.title;
+    if (input.category) target.category = input.category;
     if (typeof input.description === "string") target.description = input.description;
     if (input.location) target.location = input.location;
     if (input.dateIso) target.dateIso = input.dateIso;
     if (input.timeLabel) target.timeLabel = input.timeLabel;
+    if (typeof input.reviewNote === "string") target.reviewNote = input.reviewNote;
+  } else if ("title" in target && input.title) {
+    target.title = input.title;
   }
 
   if (input.status) {
     target.status = input.status;
-    if ("updatedAt" in target && input.status === "published" && !target.publishedAt) {
-      target.publishedAt = new Date().toISOString();
-    }
   }
-  if (typeof input.reviewNote === "string") {
-    target.reviewNote = input.reviewNote;
-  }
+
+  const displayName =
+    "title" in target
+      ? target.title
+      : "fullName" in target
+        ? target.fullName
+        : "faculty" in target
+          ? target.faculty
+          : input.id;
 
   const actionMap: Record<ContentStatus, AuditLogEntry["action"]> = {
     draft: "update",
@@ -534,8 +1060,8 @@ export function transitionContentStatusLocal(input: {
     entityType: input.entityType,
     entityId: target.id,
     summary: input.status
-      ? `เปลี่ยนสถานะ "${target.title}" เป็น ${input.status}${input.reviewNote ? ` (${input.reviewNote})` : ""}`
-      : `แก้ไขเนื้อหา "${target.title}"`,
+      ? `เปลี่ยนสถานะ "${displayName}" เป็น ${input.status}${input.reviewNote ? ` (${input.reviewNote})` : ""}`
+      : `แก้ไขเนื้อหา "${displayName}"`,
   });
 
   writeState(state);
@@ -544,7 +1070,7 @@ export function transitionContentStatusLocal(input: {
 
 export function deleteAdminContentLocal(input: {
   id: string;
-  entityType: "news" | "event";
+  entityType: DeletableEntityType;
   actorName: string;
   actorRole: AdminRole;
 }): { ok: true } | { ok: false; status: number; message: string } {
@@ -552,36 +1078,60 @@ export function deleteAdminContentLocal(input: {
     return {
       ok: false,
       status: 403,
-      message: "เฉพาะประธานนักเรียน ครูที่ปรึกษา หรือผู้ดูแลระบบเท่านั้นที่ลบรายการได้",
+      message:
+        "เฉพาะประธานนักเรียน ครูที่ปรึกษา หรือผู้ดูแลระบบเท่านั้นที่ลบรายการได้",
     };
   }
 
   const state = readState();
-  if (input.entityType === "news") {
-    const idx = state.news.findIndex((n) => n.id === input.id);
-    if (idx === -1) return { ok: false, status: 404, message: "ไม่พบข่าวที่ต้องการลบ" };
-    const [removed] = state.news.splice(idx, 1);
-    appendAudit(state, {
-      actorName: input.actorName,
-      actorRole: input.actorRole,
-      action: "delete",
-      entityType: "news",
-      entityId: removed.id,
-      summary: `ลบข่าว: ${removed.title}`,
-    });
+  let removedLabel = "";
+
+  if (input.entityType === "campus_room") {
+    for (const b of state.buildings) {
+      const idx = b.rooms.findIndex((r) => r.id === input.id);
+      if (idx !== -1) {
+        const [removed] = b.rooms.splice(idx, 1);
+        removedLabel = `${removed.roomCode} ${removed.roomName}`;
+        break;
+      }
+    }
+    if (!removedLabel) {
+      return { ok: false, status: 404, message: "ไม่พบห้องที่ต้องการลบ" };
+    }
   } else {
-    const idx = state.events.findIndex((e) => e.id === input.id);
-    if (idx === -1) return { ok: false, status: 404, message: "ไม่พบกิจกรรมที่ต้องการลบ" };
-    const [removed] = state.events.splice(idx, 1);
-    appendAudit(state, {
-      actorName: input.actorName,
-      actorRole: input.actorRole,
-      action: "delete",
-      entityType: "event",
-      entityId: removed.id,
-      summary: `ลบกิจกรรม: ${removed.title}`,
-    });
+    const listMap = {
+      news: state.news,
+      event: state.events,
+      poll: state.polls,
+      camp: state.camps,
+      portfolio: state.portfolios,
+      member: state.members,
+      borrow_item: state.borrowItems,
+    };
+    const arr = listMap[input.entityType] as {
+      id: string;
+      title?: string;
+      fullName?: string;
+      name?: string;
+      faculty?: string;
+    }[];
+    const idx = arr.findIndex((x) => x.id === input.id);
+    if (idx === -1) {
+      return { ok: false, status: 404, message: "ไม่พบรายการที่ต้องการลบ" };
+    }
+    const [removed] = arr.splice(idx, 1);
+    removedLabel =
+      removed.title || removed.fullName || removed.name || removed.faculty || removed.id;
   }
+
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: "delete",
+    entityType: input.entityType,
+    entityId: input.id,
+    summary: `ลบรายการ (${input.entityType}): ${removedLabel}`,
+  });
 
   writeState(state);
   return { ok: true };
@@ -600,7 +1150,8 @@ export function updateFeedbackTicketLocal(input: {
     return {
       ok: false,
       status: 403,
-      message: "เฉพาะ Approver หรือผู้ดูแลระบบเท่านั้นที่ตอบและเปลี่ยนสถานะเรื่องร้องเรียนได้",
+      message:
+        "เฉพาะ Approver หรือผู้ดูแลระบบเท่านั้นที่ตอบและเปลี่ยนสถานะเรื่องร้องเรียนได้",
     };
   }
 
@@ -627,4 +1178,153 @@ export function updateFeedbackTicketLocal(input: {
 
   writeState(state);
   return { ok: true, ticket };
+}
+
+export function updateSiteSettingsLocal(input: {
+  settings: Partial<SiteSettings>;
+  actorName: string;
+  actorRole: AdminRole;
+}):
+  | { ok: true; settings: SiteSettings }
+  | { ok: false; status: number; message: string } {
+  if (input.actorRole === "editor") {
+    return {
+      ok: false,
+      status: 403,
+      message: "เฉพาะ Approver หรือ Super Admin เท่านั้นที่แก้ไขการตั้งค่าหน้าแรกได้",
+    };
+  }
+
+  const state = readState();
+  state.settings = {
+    ...state.settings,
+    ...input.settings,
+    timelineSteps:
+      input.settings.timelineSteps && input.settings.timelineSteps.length > 0
+        ? input.settings.timelineSteps
+        : state.settings.timelineSteps,
+  };
+
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: "settings",
+    entityType: "site_settings",
+    entityId: "hero_and_banner",
+    summary: `อัปเดตการตั้งค่าหน้าแรกและประกาศด่วน (${state.settings.heroTitle})`,
+  });
+
+  writeState(state);
+  return { ok: true, settings: state.settings };
+}
+
+export function importStudentsCsvLocal(input: {
+  csvText: string;
+  enforceStrictRoster: boolean;
+  actorName: string;
+  actorRole: AdminRole;
+}):
+  | { ok: true; imported: number; skipped: number; summary: StudentRosterSummary }
+  | { ok: false; status: number; message: string } {
+  if (input.actorRole !== "super_admin") {
+    return {
+      ok: false,
+      status: 403,
+      message: "เฉพาะ Super Admin เท่านั้นที่นำเข้าฐานข้อมูลรายชื่อนักเรียนได้",
+    };
+  }
+
+  const state = readState();
+  const lines = input.csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  let imported = 0;
+  let skipped = 0;
+  const byCode = new Map(state.students.map((s) => [s.studentCode, s]));
+
+  for (const line of lines) {
+    const parts = line.split(/[,\t;]+/).map((p) => p.trim());
+    const rawCode = (parts[0] || "").replace(/\D/g, "");
+    if (!/^[0-9]{5}$/.test(rawCode)) {
+      // Skip CSV header rows or malformed codes
+      if (!/student|code|รหัส/i.test(parts[0] || "")) {
+        skipped += 1;
+      }
+      continue;
+    }
+
+    const gradeLevel = parts[1] || "ไม่ระบุชั้น";
+    const classroom = parts[2] || "";
+    const existing = byCode.get(rawCode);
+    if (existing) {
+      existing.gradeLevel = gradeLevel;
+      existing.classroom = classroom;
+      existing.isActive = true;
+    } else {
+      byCode.set(rawCode, {
+        id: `stu-${crypto.randomUUID().slice(0, 8)}`,
+        studentCode: rawCode,
+        verificationHash: hashValue(rawCode),
+        gradeLevel,
+        classroom,
+        isActive: true,
+      });
+    }
+    imported += 1;
+  }
+
+  state.students = Array.from(byCode.values());
+  state.enforceStrictRoster = input.enforceStrictRoster;
+
+  appendAudit(state, {
+    actorName: input.actorName,
+    actorRole: input.actorRole,
+    action: "import",
+    entityType: "students",
+    entityId: "csv_import",
+    summary: `นำเข้าฐานข้อมูลนักเรียน ${imported} รายชื่อ (โหมดตรวจเข้มงวด: ${input.enforceStrictRoster ? "เปิด" : "ปิด"})`,
+  });
+
+  writeState(state);
+  return {
+    ok: true,
+    imported,
+    skipped,
+    summary: buildStudentSummary(state),
+  };
+}
+
+export function exportPortalBackupLocal(actorRole: AdminRole):
+  | { ok: true; exportedAt: string; data: Record<string, unknown> }
+  | { ok: false; status: number; message: string } {
+  if (actorRole !== "super_admin") {
+    return {
+      ok: false,
+      status: 403,
+      message: "เฉพาะ Super Admin เท่านั้นที่ส่งออกไฟล์สำรองข้อมูลได้",
+    };
+  }
+  const state = readState();
+  // Explicitly omit raw students PII and pollVoterHashes from backup export!
+  return {
+    ok: true,
+    exportedAt: new Date().toISOString(),
+    data: {
+      identity: SITE_IDENTITY,
+      settings: state.settings,
+      news: state.news,
+      events: state.events,
+      polls: state.polls,
+      camps: state.camps,
+      portfolios: state.portfolios,
+      members: state.members,
+      buildings: state.buildings,
+      borrowItems: state.borrowItems,
+      borrowTransactions: state.borrowTransactions,
+      feedback: state.feedback,
+      auditLogs: state.auditLogs,
+    },
+  };
 }

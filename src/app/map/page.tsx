@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { getPublicSnapshot } from "@/lib/data/store";
+import { fetchPublicSnapshot } from "@/lib/data/repository";
 import { MapClient } from "@/components/modules/MapClient";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "แผนที่อาคารและห้องเรียน",
-  description: "ค้นหาอาคารเรียน ห้องสำนักงาน ห้องสภานักเรียน และจุดบริการในโรงเรียนสุรศักดิ์มนตรี",
+  description: "แผนผังจุดสำคัญและระบบค้นหาอาคารเรียน ห้องสำนักงาน ห้องสภานักเรียนในโรงเรียนสุรศักดิ์มนตรี",
 };
 
-export default function MapPage() {
-  const { buildings } = getPublicSnapshot();
+export default async function MapPage() {
+  const { buildings } = await fetchPublicSnapshot();
   return <MapClient buildings={buildings} />;
 }

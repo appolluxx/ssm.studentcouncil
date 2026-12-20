@@ -9,6 +9,12 @@ export type ContentStatus =
 
 export type TicketStatus = "new" | "in_progress" | "resolved" | "closed";
 export type BorrowStatus = "available" | "borrowed" | "maintenance" | "lost";
+export type PollResultVisibility =
+  | "always"
+  | "after_vote"
+  | "after_close"
+  | "admin_only";
+
 export type MemberTier =
   | "advisor"
   | "executive"
@@ -30,6 +36,20 @@ export interface SiteIdentity {
   vision: string;
   missions: string[];
   objectives: string[];
+}
+
+export interface SiteSettings {
+  heroPillText: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroPrimaryCtaLabel: string;
+  heroPrimaryCtaHref: string;
+  heroPortraitUrl: string;
+  urgentBannerEnabled: boolean;
+  urgentBannerText: string;
+  urgentBannerHref: string;
+  timelineTitle: string;
+  timelineSteps: TimelineStep[];
 }
 
 export interface TimelineStep {
@@ -105,6 +125,7 @@ export interface PollItem {
   endsAt: string;
   requiresVerification: boolean;
   isSecretBallot: boolean;
+  resultVisibility: PollResultVisibility;
   status: ContentStatus;
   options: PollOption[];
   totalVotes: number;
@@ -117,6 +138,7 @@ export interface FeedbackTicket {
   title: string;
   detail: string;
   location: string;
+  attachmentUrl?: string;
   isAnonymousPublic: boolean;
   status: TicketStatus;
   councilReply?: string;
@@ -136,6 +158,16 @@ export interface BorrowItem {
   dueAt?: string;
 }
 
+export interface BorrowTransactionRecord {
+  id: string;
+  itemCode: string;
+  itemName: string;
+  studentCodeMasked: string;
+  borrowedAt: string;
+  dueAt: string;
+  returnedAt?: string;
+}
+
 export interface CampusRoom {
   id: string;
   floor: string;
@@ -150,6 +182,8 @@ export interface CampusBuilding {
   code: string;
   name: string;
   description: string;
+  mapXPct: number;
+  mapYPct: number;
   rooms: CampusRoom[];
 }
 
@@ -158,6 +192,7 @@ export interface CampItem {
   slug: string;
   title: string;
   organizer: string;
+  description?: string;
   targetGrades: string;
   deadlineLabel: string;
   applyUrl: string;
@@ -174,6 +209,7 @@ export interface PortfolioItem {
   faculty: string;
   admissionRound: string;
   fileUrl: string;
+  tags?: string[];
   consentConfirmed: boolean;
   status: ContentStatus;
 }
@@ -188,13 +224,70 @@ export interface MemberItem {
   status: ContentStatus;
 }
 
+export interface StudentRecordInternal {
+  id: string;
+  studentCode: string;
+  verificationHash?: string;
+  gradeLevel: string;
+  classroom: string;
+  isActive: boolean;
+}
+
+export interface StudentRosterSummary {
+  totalStudents: number;
+  enforceStrictRoster: boolean;
+  byGrade: Record<string, number>;
+}
+
 export interface AuditLogEntry {
   id: string;
   actorName: string;
   actorRole: AdminRole;
-  action: "create" | "update" | "submit" | "approve" | "reject" | "archive" | "delete" | "reply";
+  action:
+    | "create"
+    | "update"
+    | "submit"
+    | "approve"
+    | "reject"
+    | "archive"
+    | "delete"
+    | "reply"
+    | "import"
+    | "settings";
   entityType: string;
   entityId: string;
   summary: string;
   createdAt: string;
+}
+
+export interface PublicSnapshot {
+  identity: SiteIdentity;
+  settings: SiteSettings;
+  timeline: TimelineStep[];
+  schoolLinks: SchoolQuickLink[];
+  projects: CouncilProject[];
+  news: NewsItem[];
+  events: EventItem[];
+  polls: PollItem[];
+  borrowItems: BorrowItem[];
+  buildings: CampusBuilding[];
+  camps: CampItem[];
+  portfolios: PortfolioItem[];
+  members: MemberItem[];
+}
+
+export interface AdminSnapshot {
+  settings: SiteSettings;
+  news: NewsItem[];
+  events: EventItem[];
+  polls: PollItem[];
+  camps: CampItem[];
+  portfolios: PortfolioItem[];
+  members: MemberItem[];
+  buildings: CampusBuilding[];
+  feedback: FeedbackTicket[];
+  borrowItems: BorrowItem[];
+  borrowTransactions: BorrowTransactionRecord[];
+  studentSummary: StudentRosterSummary;
+  auditLogs: AuditLogEntry[];
 }

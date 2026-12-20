@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { castVoteSchema } from "@/lib/validation/schemas";
 import { checkRateLimit, hashValue } from "@/lib/auth/student-session";
-import { castSecretBallotLocal } from "@/lib/data/store";
+import { castSecretBallot } from "@/lib/data/repository";
 
 export async function POST(
   request: Request,
@@ -10,7 +10,7 @@ export async function POST(
   const { slug } = await context.params;
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const limit = checkRateLimit(`vote:${hashValue(ip)}`, 10, 60_000);
+  const limit = checkRateLimit(`vote:${hashValue(ip)}`, 12, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { ok: false, message: "ส่งคำขอบ่อยเกินกำหนด กรุณารอสักครู่แล้วลองใหม่" },
@@ -39,7 +39,7 @@ export async function POST(
     );
   }
 
-  const result = castSecretBallotLocal(
+  const result = await castSecretBallot(
     slug,
     parsed.data.studentCode,
     parsed.data.optionId

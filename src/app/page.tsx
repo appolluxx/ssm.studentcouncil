@@ -1,14 +1,15 @@
-import { getPublicSnapshot } from "@/lib/data/store";
+import { fetchPublicSnapshot } from "@/lib/data/repository";
 import { HomeClient } from "@/components/modules/HomeClient";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const snapshot = getPublicSnapshot();
+export default async function HomePage() {
+  const snapshot = await fetchPublicSnapshot();
 
   return (
     <HomeClient
       identity={snapshot.identity}
+      settings={snapshot.settings}
       timeline={snapshot.timeline}
       schoolLinks={snapshot.schoolLinks}
       projects={snapshot.projects}

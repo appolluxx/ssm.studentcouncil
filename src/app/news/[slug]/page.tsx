@@ -7,7 +7,8 @@ import {
   MapPin,
   Users,
 } from "@phosphor-icons/react/dist/ssr";
-import { getPublishedNewsBySlug } from "@/lib/data/store";
+import { fetchPublicSnapshot, fetchPublishedNewsBySlug } from "@/lib/data/repository";
+import { ShareLinkButton } from "@/components/modules/ShareLinkButton";
 
 export const dynamic = "force-dynamic";
 
@@ -17,13 +18,18 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const item = getPublishedNewsBySlug(slug);
+  const item = await fetchPublishedNewsBySlug(slug);
   if (!item) {
     return { title: "ไม่พบข่าวประกาศ" };
   }
   return {
     title: item.title,
     description: item.summary,
+    openGraph: {
+      title: item.title,
+      description: item.summary,
+      images: [item.coverImage],
+    },
   };
 }
 
@@ -33,20 +39,28 @@ export default async function NewsDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const item = getPublishedNewsBySlug(slug);
+  const [item, snapshot] = await Promise.all([
+    fetchPublishedNewsBySlug(slug),
+    fetchPublicSnapshot(),
+  ]);
 
   if (!item) {
     notFound();
   }
 
+  const related = snapshot.news.filter((n) => n.slug !== item.slug).slice(0, 3);
+
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 py-8 space-y-6">
-      <Link
-        href="/news"
-        className="inline-flex items-center text-[14px] font-medium text-[#0B2499] hover:underline"
-      >
-        กลับไปหน้ารวมข่าวและประกาศ
-      </Link>
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 py-8 space-y-8">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/news"
+          className="inline-flex items-center text-[14px] font-medium text-[#0B2499] hover:underline"
+        >
+          กลับไปหน้ารวมข่าวและประกาศ
+        </Link>
+        <ShareLinkButton />
+      </div>
 
       <article className="bg-white rounded-3xl border border-[#0A0D16]/8 overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-12">
@@ -59,7 +73,7 @@ export default async function NewsDetailPage({
             />
           </div>
 
-          {/* Content Column (Practical UI Clear Hierarchy + 4-Icon Spec Strip) */}
+          {/* Content Column */}
           <div className="md:col-span-7 p-6 md:p-8 flex flex-col justify-between gap-6">
             <div className="space-y-5">
               <div className="space-y-2">
@@ -74,51 +88,31 @@ export default async function NewsDetailPage({
                 </p>
               </div>
 
-              {/* Practical UI 4-Icon Spec Strip */}
+              {/* 4-Icon Spec Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 border-y border-[#0A0D16]/8">
                 <div className="space-y-1">
-                  <CalendarBlank
-                    size={18}
-                    weight="regular"
-                    className="text-[#0B2499]"
-                    aria-hidden="true"
-                  />
+                  <CalendarBlank size={18} weight="regular" className="text-[#0B2499]" aria-hidden="true" />
                   <p className="text-[12px] text-[#667085]">วันที่</p>
                   <p className="text-[13px] font-semibold text-[#0A0D16] tabular-nums">
                     {item.specDate}
                   </p>
                 </div>
                 <div className="space-y-1">
-                  <Clock
-                    size={18}
-                    weight="regular"
-                    className="text-[#0B2499]"
-                    aria-hidden="true"
-                  />
+                  <Clock size={18} weight="regular" className="text-[#0B2499]" aria-hidden="true" />
                   <p className="text-[12px] text-[#667085]">เวลา</p>
                   <p className="text-[13px] font-semibold text-[#0A0D16] tabular-nums">
                     {item.specTime}
                   </p>
                 </div>
                 <div className="space-y-1">
-                  <MapPin
-                    size={18}
-                    weight="regular"
-                    className="text-[#0B2499]"
-                    aria-hidden="true"
-                  />
+                  <MapPin size={18} weight="regular" className="text-[#0B2499]" aria-hidden="true" />
                   <p className="text-[12px] text-[#667085]">สถานที่</p>
                   <p className="text-[13px] font-semibold text-[#0A0D16]">
                     {item.specLocation}
                   </p>
                 </div>
                 <div className="space-y-1">
-                  <Users
-                    size={18}
-                    weight="regular"
-                    className="text-[#0B2499]"
-                    aria-hidden="true"
-                  />
+                  <Users size={18} weight="regular" className="text-[#0B2499]" aria-hidden="true" />
                   <p className="text-[12px] text-[#667085]">กลุ่มเป้าหมาย</p>
                   <p className="text-[13px] font-semibold text-[#0A0D16]">
                     {item.specAudience}
@@ -162,6 +156,37 @@ export default async function NewsDetailPage({
           </div>
         </div>
       </article>
+
+      {related.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-[18px] font-semibold text-[#0A0D16]">
+            ประกาศอื่นจากสภานักเรียน
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {related.map((r) => (
+              <Link
+                key={r.id}
+                href={`/news/${r.slug}`}
+                className="bg-white rounded-2xl border border-[#0A0D16]/8 hover:border-[#0B2499]/35 p-4 flex items-center gap-3.5 transition-colors"
+              >
+                <img
+                  src={r.coverImage}
+                  alt={r.title}
+                  className="w-16 h-20 rounded-xl object-cover shrink-0 bg-[#EBEEF5]"
+                />
+                <div className="min-w-0 space-y-1">
+                  <p className="text-[12px] font-semibold text-[#0B2499]">
+                    {r.category}
+                  </p>
+                  <p className="text-[14px] font-semibold text-[#0A0D16] line-clamp-2 leading-snug">
+                    {r.title}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

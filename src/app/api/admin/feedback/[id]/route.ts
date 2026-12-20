@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { resolveAdminActor } from "@/lib/auth/admin-guard";
 import { adminFeedbackUpdateSchema } from "@/lib/validation/schemas";
-import { updateFeedbackTicketLocal } from "@/lib/data/store";
+import { updateFeedbackTicket } from "@/lib/data/repository";
 
 export async function PATCH(
   request: Request,
@@ -28,9 +29,23 @@ export async function PATCH(
     );
   }
 
-  const result = updateFeedbackTicketLocal({
+  const actor = await resolveAdminActor({
+    actorName: parsed.data.actorName,
+    actorRole: parsed.data.actorRole,
+  });
+  if (!actor.ok) {
+    return NextResponse.json(
+      { ok: false, message: actor.message },
+      { status: actor.status }
+    );
+  }
+
+  const result = await updateFeedbackTicket({
     id,
-    ...parsed.data,
+    status: parsed.data.status,
+    councilReply: parsed.data.councilReply,
+    actorName: actor.actorName,
+    actorRole: actor.actorRole,
   });
 
   if (!result.ok) {

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { getPublicSnapshot } from "@/lib/data/store";
+import { fetchPublicSnapshot } from "@/lib/data/repository";
 import { CalendarClient } from "@/components/modules/CalendarClient";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "ปฏิทินกิจกรรม",
-  description: "ตารางกิจกรรม กำหนดการรับสมัคร และวันสำคัญของสภานักเรียนโรงเรียนสุรศักดิ์มนตรี",
+  description: "ตารางกิจกรรม มุมมองปฏิทินรายเดือน และส่งออกปฏิทิน .ics ของสภานักเรียนโรงเรียนสุรศักดิ์มนตรี",
 };
 
-export default function CalendarPage() {
-  const { events } = getPublicSnapshot();
+export default async function CalendarPage() {
+  const { events } = await fetchPublicSnapshot();
   return <CalendarClient events={events} />;
 }

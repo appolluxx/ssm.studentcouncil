@@ -1,10 +1,24 @@
 import { NextResponse } from "next/server";
+import { resolveAdminActor } from "@/lib/auth/admin-guard";
 import { adminStatusTransitionSchema } from "@/lib/validation/schemas";
 import {
-  deleteAdminContentLocal,
-  transitionContentStatusLocal,
-} from "@/lib/data/store";
+  deleteAdminContent,
+  transitionContentStatus,
+  updateBorrowItemStatus,
+} from "@/lib/data/repository";
+import type { DeletableEntityType, WorkflowEntityType } from "@/lib/data/store";
 import type { AdminRole } from "@/types/portal";
+
+const VALID_DELETABLE = new Set<DeletableEntityType>([
+  "news",
+  "event",
+  "poll",
+  "camp",
+  "portfolio",
+  "member",
+  "borrow_item",
+  "campus_room",
+]);
 
 export async function PATCH(
   request: Request,
@@ -32,9 +46,54 @@ export async function PATCH(
     );
   }
 
-  const result = transitionContentStatusLocal({
+  const actor = await resolveAdminActor({
+    actorName: parsed.data.actorName,
+    actorRole: parsed.data.actorRole,
+  });
+  if (!actor.ok) {
+    return NextResponse.json(
+      { ok: false, message: actor.message },
+      { status: actor.status }
+    );
+  }
+
+  if (parsed.data.entityType === "borrow_item") {
+    const result = await updateBorrowItemStatus({
+      id,
+      status: parsed.data.borrowStatus,
+      condition: parsed.data.condition,
+      locationNote: parsed.data.locationNote,
+      actorName: actor.actorName,
+      actorRole: actor.actorRole,
+    });
+    if (!result.ok) {
+      return NextResponse.json(
+        { ok: false, message: result.message },
+        { status: result.status }
+      );
+    }
+    return NextResponse.json({
+      ok: true,
+      item: result.item,
+      message: "อัปเดตสถานะอุปกรณ์เรียบร้อยแล้ว",
+    });
+  }
+
+  const result = await transitionContentStatus({
     id,
-    ...parsed.data,
+    entityType: parsed.data.entityType as WorkflowEntityType,
+    status: parsed.data.status,
+    reviewNote: parsed.data.reviewNote,
+    title: parsed.data.title,
+    summary: parsed.data.summary,
+    contentMd: parsed.data.contentMd,
+    description: parsed.data.description,
+    category: parsed.data.category,
+    location: parsed.data.location,
+    dateIso: parsed.data.dateIso,
+    timeLabel: parsed.data.timeLabel,
+    actorName: actor.actorName,
+    actorRole: actor.actorRole,
   });
 
   if (!result.ok) {
@@ -58,22 +117,33 @@ export async function DELETE(
 ) {
   const { id } = await context.params;
   const { searchParams } = new URL(request.url);
-  const entityType = searchParams.get("entityType");
-  const actorRole = (searchParams.get("actorRole") || "approver") as AdminRole;
-  const actorName = searchParams.get("actorName") || "ประธานนักเรียน";
+  const entityType = searchParams.get("entityType") as DeletableEntityType | null;
+  const roleParam = (searchParams.get("actorRole") || "approver") as AdminRole;
+  const nameParam = searchParams.get("actorName") || "ประธานนักเรียน";
 
-  if (entityType !== "news" && entityType !== "event") {
+  if (!entityType || !VALID_DELETABLE.has(entityType)) {
     return NextResponse.json(
-      { ok: false, message: "กรุณาระบุประเภทเนื้อหาที่จะลบ" },
+      { ok: false, message: "กรุณาระบุประเภทเนื้อหาที่จะลบให้ถูกต้อง" },
       { status: 400 }
     );
   }
 
-  const result = deleteAdminContentLocal({
+  const actor = await resolveAdminActor({
+    actorName: nameParam,
+    actorRole: roleParam,
+  });
+  if (!actor.ok) {
+    return NextResponse.json(
+      { ok: false, message: actor.message },
+      { status: actor.status }
+    );
+  }
+
+  const result = await deleteAdminContent({
     id,
     entityType,
-    actorName,
-    actorRole,
+    actorName: actor.actorName,
+    actorRole: actor.actorRole,
   });
 
   if (!result.ok) {

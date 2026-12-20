@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { getPublicSnapshot } from "@/lib/data/store";
+import { fetchPublicSnapshot } from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json(getPublicSnapshot());
+  const snapshot = await fetchPublicSnapshot();
+  return NextResponse.json(snapshot);
 }

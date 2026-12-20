@@ -12,6 +12,7 @@ import type {
   PortfolioItem,
   SchoolQuickLink,
   SiteIdentity,
+  SiteSettings,
   TimelineStep,
 } from "@/types/portal";
 
@@ -62,6 +63,21 @@ export const TIMELINE_STEPS: TimelineStep[] = [
     icon: "megaphone",
   },
 ];
+
+export const INITIAL_SITE_SETTINGS: SiteSettings = {
+  heroPillText: "รุ่นที่ 55 ปีการศึกษา 2569",
+  heroTitle: "SSM KOR NOR 55",
+  heroSubtitle:
+    "ศูนย์กลางข่าวประกาศ ปฏิทินกิจกรรม โหวตลับออนไลน์ และบริการนักเรียนโรงเรียนสุรศักดิ์มนตรี",
+  heroPrimaryCtaLabel: "โหวตเสื้อกีฬาคณะสี",
+  heroPrimaryCtaHref: "/votes",
+  heroPortraitUrl: "/images/hero-blazers.webp",
+  urgentBannerEnabled: false,
+  urgentBannerText: "",
+  urgentBannerHref: "/news",
+  timelineTitle: "กำหนดการ PRE KOR NOR รุ่นที่ 55",
+  timelineSteps: TIMELINE_STEPS,
+};
 
 export const SCHOOL_QUICK_LINKS: SchoolQuickLink[] = [
   {
@@ -297,6 +313,7 @@ export const INITIAL_POLLS: PollItem[] = [
     endsAt: "2027-03-31T23:59:59.000Z",
     requiresVerification: true,
     isSecretBallot: true,
+    resultVisibility: "always",
     status: "published",
     options: [
       {
@@ -377,6 +394,8 @@ export const INITIAL_BUILDINGS: CampusBuilding[] = [
     code: "B1",
     name: "อาคาร 1 (อำนวยการ)",
     description: "ศูนย์กลางฝ่ายบริหาร กลุ่มบริหารงานทั่วไป ทะเบียนวัดผล และประชาสัมพันธ์",
+    mapXPct: 24,
+    mapYPct: 32,
     rooms: [
       {
         id: "r-111",
@@ -401,6 +420,8 @@ export const INITIAL_BUILDINGS: CampusBuilding[] = [
     code: "SC",
     name: "ห้องสภานักเรียน",
     description: "จุดติดต่อคณะกรรมการนักเรียน รุ่นที่ 55 จุดยืมและคืนอุปกรณ์ QR และตู้สวัสดิการ RED Day",
+    mapXPct: 52,
+    mapYPct: 28,
     rooms: [
       {
         id: "r-sc1",
@@ -417,6 +438,8 @@ export const INITIAL_BUILDINGS: CampusBuilding[] = [
     code: "DOME",
     name: "โดมอเนกประสงค์",
     description: "พื้นที่จัดกิจกรรมหน้าเสาธง เวทีประชาพิจารณ์โดม และ Friday Showcase",
+    mapXPct: 52,
+    mapYPct: 62,
     rooms: [
       {
         id: "r-d1",
@@ -425,6 +448,42 @@ export const INITIAL_BUILDINGS: CampusBuilding[] = [
         roomName: "ลานกิจกรรมโดมอเนกประสงค์",
         roomType: "ลานกิจกรรม",
         keywords: ["โดม", "Friday Showcase", "ประชาพิจารณ์", "กีฬาสี"],
+      },
+    ],
+  },
+  {
+    id: "b-aud",
+    code: "AUD",
+    name: "หอประชุมโรงเรียน",
+    description: "สถานที่จัดพิธีการ งานวันเด็ก การประกวดวงดนตรี และประชุมระดับชั้น",
+    mapXPct: 78,
+    mapYPct: 35,
+    rooms: [
+      {
+        id: "r-aud1",
+        floor: "ชั้น 2",
+        roomCode: "AUD01",
+        roomName: "ห้องประชุมใหญ่โรงเรียนสุรศักดิ์มนตรี",
+        roomType: "หอประชุม",
+        keywords: ["หอประชุม", "ดนตรี", "ออดิชัน", "ประชุม"],
+      },
+    ],
+  },
+  {
+    id: "b-field",
+    code: "FIELD",
+    name: "สนามฟุตบอลหลัก",
+    description: "สนามแข่งขันกีฬาสีราชพฤกษ์เกมส์ และพื้นที่ฝึกซ้อมขบวนพาเหรดทั้ง 5 คณะสี",
+    mapXPct: 78,
+    mapYPct: 72,
+    rooms: [
+      {
+        id: "r-f1",
+        floor: "สนามกลางแจ้ง",
+        roomCode: "FIELD",
+        roomName: "สนามฟุตบอลและลู่วิ่ง",
+        roomType: "สนามกีฬา",
+        keywords: ["สนามฟุตบอล", "ราชพฤกษ์เกมส์", "กีฬาสี", "พาเหรด"],
       },
     ],
   },

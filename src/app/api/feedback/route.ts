@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { createFeedbackSchema } from "@/lib/validation/schemas";
 import {
-  createFeedbackTicketLocal,
-  lookupFeedbackTicketLocal,
-} from "@/lib/data/store";
+  createFeedbackTicket,
+  lookupFeedbackTicket,
+} from "@/lib/data/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const ticket = lookupFeedbackTicketLocal(code);
+  const ticket = await lookupFeedbackTicket(code);
   if (!ticket) {
     return NextResponse.json(
       { ok: false, message: "ไม่พบรหัสติดตามเรื่องนี้ในระบบ" },
@@ -50,11 +50,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const ticket = createFeedbackTicketLocal({
+  const ticket = await createFeedbackTicket({
     category: parsed.data.category,
     title: parsed.data.title,
     detail: parsed.data.detail,
     location: parsed.data.location,
+    attachmentUrl: parsed.data.attachmentUrl,
     isAnonymousPublic: parsed.data.isAnonymousPublic,
   });
 

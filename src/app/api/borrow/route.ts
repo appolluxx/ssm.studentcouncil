@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { borrowActionSchema } from "@/lib/validation/schemas";
-import { performBorrowActionLocal } from "@/lib/data/store";
+import { performBorrowAction } from "@/lib/data/repository";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = performBorrowActionLocal(parsed.data);
+  const result = await performBorrowAction(parsed.data);
   if (!result.ok) {
     return NextResponse.json(
       { ok: false, message: result.message },

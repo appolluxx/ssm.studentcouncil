@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   CheckCircle,
   LockSimple,
@@ -9,13 +10,20 @@ import {
 } from "@phosphor-icons/react";
 import type { PollItem } from "@/types/portal";
 
-function PollCard({ initialPoll }: { initialPoll: PollItem }) {
+export function PollCard({
+  initialPoll,
+  isStandalone = false,
+}: {
+  initialPoll: PollItem;
+  isStandalone?: boolean;
+}) {
   const [poll, setPoll] = useState<PollItem>(initialPoll);
   const [selectedOptionId, setSelectedOptionId] = useState<string>("");
   const [studentCode, setStudentCode] = useState<string>("");
   const [touchedCode, setTouchedCode] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [hasVotedThisSession, setHasVotedThisSession] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -24,6 +32,12 @@ function PollCard({ initialPoll }: { initialPoll: PollItem }) {
   const showInlineCodeError = touchedCode && !isCodeValid;
 
   const selectedOption = poll.options.find((o) => o.id === selectedOptionId);
+  const isClosed = Date.now() > Date.parse(poll.endsAt);
+
+  const canShowTallies =
+    poll.resultVisibility === "always" ||
+    (poll.resultVisibility === "after_vote" && hasVotedThisSession) ||
+    (poll.resultVisibility === "after_close" && isClosed);
 
   function handlePrepareConfirm(e: React.FormEvent) {
     e.preventDefault();
@@ -61,6 +75,7 @@ function PollCard({ initialPoll }: { initialPoll: PollItem }) {
         return;
       }
       setPoll(data.poll);
+      setHasVotedThisSession(true);
       setSuccessMsg(data.message || "บันทึกคะแนนโหวตเรียบร้อยแล้ว");
       setConfirming(false);
       setStudentCode("");
@@ -86,12 +101,31 @@ function PollCard({ initialPoll }: { initialPoll: PollItem }) {
             className="w-10 h-10 object-contain shrink-0 mt-0.5"
           />
           <div className="space-y-1">
-            <h2 className="text-[20px] md:text-[22px] font-semibold text-[#0A0D16]">
-              {poll.title}
-            </h2>
+            {isStandalone ? (
+              <h1 className="text-[22px] md:text-[26px] font-semibold text-[#0A0D16]">
+                {poll.title}
+              </h1>
+            ) : (
+              <h2 className="text-[20px] md:text-[22px] font-semibold text-[#0A0D16]">
+                <Link
+                  href={`/votes/${poll.slug}`}
+                  className="hover:text-[#0B2499] transition-colors"
+                >
+                  {poll.title}
+                </Link>
+              </h2>
+            )}
             <p className="text-[14px] text-[#4B5565] leading-relaxed max-w-2xl">
               {poll.description}
             </p>
+            {!isStandalone && (
+              <Link
+                href={`/votes/${poll.slug}`}
+                className="inline-block text-[13px] font-medium text-[#0B2499] hover:underline pt-0.5"
+              >
+                เปิดหน้าเฉพาะรายการนี้เพื่อแชร์ลิงก์
+              </Link>
+            )}
           </div>
         </div>
         <div className="shrink-0 bg-[#F5F7FA] rounded-xl px-4 py-2.5 text-left sm:text-right">
@@ -108,9 +142,9 @@ function PollCard({ initialPoll }: { initialPoll: PollItem }) {
           onSubmit={handlePrepareConfirm}
           className="lg:col-span-7 p-6 md:p-7 space-y-5 lg:border-r border-[#0A0D16]/8"
         >
-          <fieldset className="space-y-3">
+          <fieldset className="space-y-3" disabled={isClosed}>
             <legend className="text-[15px] font-semibold text-[#0A0D16] mb-1">
-              เลือกแบบที่ต้องการลงคะแนน
+              {isClosed ? "รายการโหวตนี้ปิดรับลงคะแนนแล้ว" : "เลือกแบบที่ต้องการลงคะแนน"}
             </legend>
             {poll.options.map((opt) => {
               const checked = selectedOptionId === opt.id;
@@ -148,109 +182,111 @@ function PollCard({ initialPoll }: { initialPoll: PollItem }) {
             })}
           </fieldset>
 
-          {/* Forgiving 5-digit Student ID Input */}
-          <div className="space-y-2">
-            <label
-              htmlFor={`student-code-${poll.id}`}
-              className="block text-[14px] font-semibold text-[#0A0D16]"
-            >
-              เลขประจำตัวนักเรียน 5 หลัก
-            </label>
-            <input
-              id={`student-code-${poll.id}`}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={8}
-              value={studentCode}
-              onChange={(e) => {
-                setStudentCode(e.target.value);
-                setConfirming(false);
-                setErrorMsg(null);
-              }}
-              onBlur={() => setTouchedCode(true)}
-              placeholder="ตัวอย่าง 54321"
-              aria-invalid={showInlineCodeError}
-              className={`w-full h-12 px-4 rounded-xl bg-white border text-[16px] font-mono tabular-nums text-[#0A0D16] placeholder:text-[#667085] ${
-                showInlineCodeError ? "border-[#E11D2E]" : "border-[#D8DEE9]"
-              }`}
-            />
-            {showInlineCodeError ? (
-              <p className="text-[13px] text-[#B51220]">
-                กรุณากรอกเลขประจำตัวนักเรียนเป็นตัวเลขครบ 5 หลัก (ระบบตัดช่องว่างและขีดให้อัตโนมัติ)
-              </p>
-            ) : (
-              <p className="text-[12px] text-[#667085] flex items-center gap-1.5">
-                <LockSimple size={15} weight="regular" aria-hidden="true" />
-                <span>
-                  โหวตลับ 100% ระบบตรวจสอบสิทธิ์เฉพาะการป้องกันโหวตซ้ำ ไม่ผูกชื่อกับตัวเลือกที่กด
-                </span>
-              </p>
-            )}
-          </div>
-
-          {errorMsg && (
-            <div
-              role="alert"
-              className="p-4 rounded-xl bg-[#FDECEC] border border-[#E11D2E]/25 text-[#B51220] text-[14px] flex items-start gap-2.5"
-            >
-              <WarningCircle size={20} weight="regular" className="shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {successMsg && (
-            <div
-              role="status"
-              className="p-4 rounded-xl bg-[#E6F6EE] border border-[#0F633A]/20 text-[#0F633A] text-[14px] flex items-start gap-2.5"
-            >
-              <CheckCircle size={20} weight="regular" className="shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{successMsg}</span>
-            </div>
-          )}
-
-          {/* 2-Step Confirmation before Casting Irreversible Vote */}
-          {confirming && selectedOption ? (
-            <div className="p-4 rounded-2xl bg-[#F5F7FA] border border-[#0B2499]/25 space-y-3">
-              <p className="text-[14px] font-semibold text-[#0A0D16]">
-                ยืนยันการลงคะแนน (แก้ไขไม่ได้หลังส่ง)
-              </p>
-              <p className="text-[14px] text-[#273046]">
-                คุณกำลังเลือก{" "}
-                <span className="font-semibold text-[#0B2499]">
-                  {selectedOption.label}
-                </span>{" "}
-                ด้วยรหัสนักเรียน{" "}
-                <span className="font-mono font-semibold tabular-nums">
-                  {digitsOnly}
-                </span>
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handleConfirmVote}
-                  className="h-11 px-5 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-60 text-white text-[14px] font-semibold transition-colors cursor-pointer"
+          {!isClosed && (
+            <>
+              <div className="space-y-2">
+                <label
+                  htmlFor={`student-code-${poll.id}`}
+                  className="block text-[14px] font-semibold text-[#0A0D16]"
                 >
-                  {submitting ? "กำลังบันทึกคะแนน..." : "ยืนยันส่งคะแนนโหวต"}
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => setConfirming(false)}
-                  className="h-11 px-4 rounded-xl bg-white border border-[#D8DEE9] text-[#273046] text-[14px] font-medium cursor-pointer"
-                >
-                  กลับไปแก้ไข
-                </button>
+                  เลขประจำตัวนักเรียน 5 หลัก
+                </label>
+                <input
+                  id={`student-code-${poll.id}`}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={8}
+                  value={studentCode}
+                  onChange={(e) => {
+                    setStudentCode(e.target.value);
+                    setConfirming(false);
+                    setErrorMsg(null);
+                  }}
+                  onBlur={() => setTouchedCode(true)}
+                  placeholder="ตัวอย่าง 54321"
+                  aria-invalid={showInlineCodeError}
+                  className={`w-full h-12 px-4 rounded-xl bg-white border text-[16px] font-mono tabular-nums text-[#0A0D16] placeholder:text-[#667085] ${
+                    showInlineCodeError ? "border-[#E11D2E]" : "border-[#D8DEE9]"
+                  }`}
+                />
+                {showInlineCodeError ? (
+                  <p className="text-[13px] text-[#B51220]">
+                    กรุณากรอกเลขประจำตัวนักเรียนเป็นตัวเลขครบ 5 หลัก (ระบบตัดช่องว่างและขีดให้อัตโนมัติ)
+                  </p>
+                ) : (
+                  <p className="text-[12px] text-[#667085] flex items-center gap-1.5">
+                    <LockSimple size={15} weight="regular" aria-hidden="true" />
+                    <span>
+                      โหวตลับ 100% ระบบตรวจสอบสิทธิ์เฉพาะการป้องกันโหวตซ้ำ ไม่ผูกชื่อกับตัวเลือกที่กด
+                    </span>
+                  </p>
+                )}
               </div>
-            </div>
-          ) : (
-            <button
-              type="submit"
-              className="w-full sm:w-auto h-12 px-6 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] text-white text-[15px] font-semibold transition-colors cursor-pointer"
-            >
-              ตรวจสอบและลงคะแนนโหวต
-            </button>
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="p-4 rounded-xl bg-[#FDECEC] border border-[#E11D2E]/25 text-[#B51220] text-[14px] flex items-start gap-2.5"
+                >
+                  <WarningCircle size={20} weight="regular" className="shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              {successMsg && (
+                <div
+                  role="status"
+                  className="p-4 rounded-xl bg-[#E6F6EE] border border-[#0F633A]/20 text-[#0F633A] text-[14px] flex items-start gap-2.5"
+                >
+                  <CheckCircle size={20} weight="regular" className="shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
+
+              {confirming && selectedOption ? (
+                <div className="p-4 rounded-2xl bg-[#F5F7FA] border border-[#0B2499]/25 space-y-3">
+                  <p className="text-[14px] font-semibold text-[#0A0D16]">
+                    ยืนยันการลงคะแนน (แก้ไขไม่ได้หลังส่ง)
+                  </p>
+                  <p className="text-[14px] text-[#273046]">
+                    คุณกำลังเลือก{" "}
+                    <span className="font-semibold text-[#0B2499]">
+                      {selectedOption.label}
+                    </span>{" "}
+                    ด้วยรหัสนักเรียน{" "}
+                    <span className="font-mono font-semibold tabular-nums">
+                      {digitsOnly}
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleConfirmVote}
+                      className="h-11 px-5 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-60 text-white text-[14px] font-semibold transition-colors cursor-pointer"
+                    >
+                      {submitting ? "กำลังบันทึกคะแนน..." : "ยืนยันส่งคะแนนโหวต"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => setConfirming(false)}
+                      className="h-11 px-4 rounded-xl bg-white border border-[#D8DEE9] text-[#273046] text-[14px] font-medium cursor-pointer"
+                    >
+                      กลับไปแก้ไข
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto h-12 px-6 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] text-white text-[15px] font-semibold transition-colors cursor-pointer"
+                >
+                  ตรวจสอบและลงคะแนนโหวต
+                </button>
+              )}
+            </>
           )}
         </form>
 
@@ -266,35 +302,43 @@ function PollCard({ initialPoll }: { initialPoll: PollItem }) {
             </span>
           </div>
 
-          <div className="space-y-4">
-            {poll.options.map((opt) => {
-              const pct =
-                poll.totalVotes > 0
-                  ? Math.round((opt.votes / poll.totalVotes) * 100)
-                  : 0;
-              return (
-                <div key={opt.id} className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-[14px] font-semibold text-[#0A0D16]">
-                      {opt.label}
-                    </p>
-                    <p className="font-mono text-[13px] text-[#273046] tabular-nums shrink-0">
-                      {opt.votes} คะแนน ({pct}%)
-                    </p>
+          {canShowTallies ? (
+            <div className="space-y-4">
+              {poll.options.map((opt) => {
+                const pct =
+                  poll.totalVotes > 0
+                    ? Math.round((opt.votes / poll.totalVotes) * 100)
+                    : 0;
+                return (
+                  <div key={opt.id} className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="text-[14px] font-semibold text-[#0A0D16]">
+                        {opt.label}
+                      </p>
+                      <p className="font-mono text-[13px] text-[#273046] tabular-nums shrink-0">
+                        {opt.votes} คะแนน ({pct}%)
+                      </p>
+                    </div>
+                    <div className="h-3 rounded-full bg-white border border-[#0A0D16]/8 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#0B2499]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-3 rounded-full bg-white border border-[#0A0D16]/8 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#0B2499]"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="p-4 rounded-xl bg-white border border-[#0A0D16]/8 text-[14px] text-[#4B5565] leading-relaxed">
+              {poll.resultVisibility === "after_vote"
+                ? "ผลคะแนนจะแสดงทันทีหลังจากคุณลงคะแนนโหวตเรียบร้อยแล้ว"
+                : "สภานักเรียนจะประกาศผลคะแนนอย่างเป็นทางการเมื่อปิดรับโหวต"}
+            </div>
+          )}
 
           <p className="text-[13px] text-[#4B5565] leading-relaxed pt-2 border-t border-[#0A0D16]/8">
-            คะแนนจะอัปเดตทันทีหลังยืนยันลงคะแนน และระบบจำกัดสิทธิ์ 1 รหัสนักเรียนต่อ 1 ครั้งเท่านั้น
+            ระบบจำกัดสิทธิ์ 1 รหัสนักเรียนต่อ 1 ครั้ง และแยกตารางผู้ใช้สิทธิ์ออกจากบัตรลงคะแนนโดยสมบูรณ์
           </p>
         </div>
       </div>

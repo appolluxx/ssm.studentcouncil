@@ -11,45 +11,47 @@ npm install
 npm run dev
 ```
 
-เปิด `http://localhost:3000` ระบบจะเก็บข้อมูลในเครื่องที่ `.data/local-store.json` (ถูกกันไว้ใน `.gitignore` แล้ว) ทำให้สามารถทดสอบทุกฟีเจอร์ได้ครบตั้งแต่หน้าแรก ระบบโหวต แจ้งปัญหา ยืมคืน QR และระบบหลังบ้าน `/admin`
+เปิด `http://localhost:3000` ระบบจะเก็บข้อมูลในเครื่องที่ `.data/local-store.json` (ถูกกันไว้ใน `.gitignore` แล้ว) ทำให้สามารถทดสอบทุกฟีเจอร์ได้ครบตั้งแต่หน้าแรก ระบบโหวต แจ้งปัญหา ยืมคืน QR แผนที่ และระบบหลังบ้าน `/admin`
 
 ---
 
 ## 2. ตั้งค่าฐานข้อมูล Supabase (Region: Singapore)
 
 1. เข้าสู่ Supabase Dashboard (`https://supabase.com/dashboard/org/tldkihfepyunwssowaoh`) และสร้างโปรเจกต์ใหม่ชื่อ `ssm-student-council` เลือก Region เป็น **Southeast Asia (Singapore)**
-2. เปิดเมนู **SQL Editor** แล้วรันไฟล์ตามลำดับ 3 ไฟล์นี้:
-   - `supabase/migrations/0001_initial_schema.sql` (สร้างครบ 21 ตาราง, Enum, Indexes และ Unique Constraints)
-   - `supabase/migrations/0002_rls_and_rpc.sql` (เปิด Row Level Security ทุกตาราง, ล็อกตาราง `students` / `poll_voters` / `poll_ballots` และสร้าง RPC `cast_secret_ballot`, `checkout_borrow_item`, `return_borrow_item`)
-   - `supabase/seed.sql` (ข้อมูลเริ่มต้นรุ่นที่ 55 ปีการศึกษา 2569 และโครงสร้างกรรมการสภา)
-3. สร้าง Storage Buckets ที่เมนู **Storage**:
-   - `public-media` (Public bucket — เก็บภาพโปสเตอร์ข่าวที่บีบอัดเป็น WebP แล้ว)
-   - `portfolios-public` (Public bucket — เก็บไฟล์พอร์ตโฟลิโอรุ่นพี่ที่ยินยอมเผยแพร่)
-   - `private-attachments` (Private bucket — เก็บไฟล์แนบเรื่องร้องเรียน)
+2. เปิดเมนู **SQL Editor** แล้วรันไฟล์ตามลำดับ **4 ไฟล์** นี้:
+   1. `supabase/migrations/0001_initial_schema.sql` (สร้างครบ 21 ตาราง, Enum, Indexes และ Unique Constraints)
+   2. `supabase/migrations/0002_rls_and_rpc.sql` (เปิด Row Level Security ทุกตาราง, ล็อกตาราง `students` / `poll_voters` / `poll_ballots` และสร้าง RPC `cast_secret_ballot`, `checkout_borrow_item`, `return_borrow_item`)
+   3. `supabase/migrations/0003_portal_enhancements.sql` (เพิ่มคอลัมน์แสดงผลบนการ์ดข่าว, สร้าง RPC นับคะแนนโหวต `get_poll_option_counts` และสร้าง Storage Buckets `public-media`, `portfolios`, `feedback-attachments` อัตโนมัติ)
+   4. `supabase/seed.sql` (ข้อมูลเริ่มต้นรุ่นที่ 55 ปีการศึกษา 2569 และโครงสร้างกรรมการสภา)
 
 ---
 
 ## 3. สร้างบัญชีผู้ดูแลหลังบ้าน (Admin Accounts)
 
 1. ไปที่ **Authentication → Users → Add User** สร้างบัญชีอีเมลให้ประธานนักเรียน ครูที่ปรึกษา และทีมฝ่ายประชาสัมพันธ์
-2. คัดลอก `User UID` ของแต่ละคนมารันคำสั่งเพิ่มบทบาทใน SQL Editor:
+2. คัดลอก `User UID` ของแต่ละคนมารันคำสั่งเพิ่มบทบาทใน SQL Editor (ชื่อคอลัมน์ตรงกับ `0001_initial_schema.sql` 100%):
 
 ```sql
 -- ตัวอย่างเพิ่มประธานนักเรียนเป็น Approver
-insert into public.admin_profiles (user_id, full_name, position_title, department, role)
+insert into public.admin_profiles (user_id, display_name, role, department, is_active)
 values (
   '<วาง-USER-UID-ที่นี่>',
   'นายณัฐภัทร มีอำนาจ',
-  'ประธานนักเรียน',
+  'approver',
   'คณะผู้บริหารสภานักเรียน',
-  'approver'
-);
+  true
+)
+on conflict (user_id) do update
+set display_name = excluded.display_name,
+    role = excluded.role,
+    department = excluded.department,
+    is_active = true;
 ```
 
 บทบาทที่รองรับ:
-- `editor`: สร้างและแก้ไขร่างข่าวหรือกิจกรรมแล้วส่งเข้าคิวอนุมัติ (ไม่สามารถอนุมัติเผยแพร่หรือลบรายการได้)
-- `approver`: อนุมัติเผยแพร่ ส่งกลับแก้ไข ลบรายการ และตอบเรื่องร้องเรียนได้
-- `super_admin`: สิทธิ์จัดการสูงสุดและดูแลตารางทั้งหมด
+- `editor`: สร้างและแก้ไขร่างข่าว กิจกรรม โหวต ค่าย พอร์ต ทำเนียบ แล้วส่งเข้าคิวอนุมัติ (ไม่สามารถอนุมัติเผยแพร่หรือลบรายการได้)
+- `approver`: อนุมัติเผยแพร่ ส่งกลับแก้ไข ลบรายการ ตอบเรื่องร้องเรียน จัดการแผนที่ และตั้งค่าหน้าแรกได้
+- `super_admin`: สิทธิ์จัดการสูงสุด รวมถึงนำเข้าฐานข้อมูลรหัสนักเรียน (CSV) และดาวน์โหลดไฟล์สำรองข้อมูลส่งต่อรุ่น (`.json`)
 
 ---
 
@@ -57,7 +59,7 @@ values (
 
 > **สำคัญมาก:** ห้ามนำไฟล์รายชื่อนักเรียน (`.csv`) หรือโฟลเดอร์เอกสารภายในขึ้น GitHub เด็ดขาด
 
-นำเข้าข้อมูลลงตาราง `public.students` ผ่าน Supabase Dashboard โดยตรง (ตารางนี้ถูกปิด Public Access 100% ด้วย RLS และอ่านได้เฉพาะ Server Route ผ่าน `SUPABASE_SERVICE_ROLE_KEY` เท่านั้น)
+หลังจากล็อกอินเป็น `super_admin` ที่ `/admin` ให้เปิดแท็บ **นักเรียนและระบบ** แล้วอัปโหลดไฟล์ CSV รูปแบบ `student_code,grade_level,classroom` (เช่น `55101,ม.5,5/1`) ระบบจะบันทึกเฉพาะรหัสและค่าแฮชเข้าสู่ตาราง `public.students` โดยตรงผ่านเซิร์ฟเวอร์ (ตารางนี้ถูกปิด Public Access 100% ด้วย RLS)
 
 ---
 
@@ -73,6 +75,8 @@ STUDENT_SESSION_SECRET=<สุ่มข้อความยาวอย่า�
 CRON_SECRET=<สุ่มข้อความสำหรับ-keepalive>
 NEXT_PUBLIC_SITE_URL=https://ssm-studentcouncil.vercel.app
 ```
+
+ทันทีที่กรอกค่าครบแล้วรีสตาร์ตแอป ระบบจะสลับจาก Local Preview Mode ไปเชื่อมต่อ **Supabase PostgreSQL + Supabase Auth + Supabase Storage** โดยอัตโนมัติ (ตรวจสอบได้ที่ `/api/health` จะตอบ `"mode": "supabase"`)
 
 ---
 

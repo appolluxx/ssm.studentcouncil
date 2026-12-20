@@ -10,6 +10,7 @@ import {
   CreditCard,
   Globe,
   GraduationCap,
+  LinkSimple,
   MagnifyingGlass,
   MapPin,
   MegaphoneSimple,
@@ -24,11 +25,13 @@ import type {
   NewsItem,
   SchoolQuickLink,
   SiteIdentity,
+  SiteSettings,
   TimelineStep,
 } from "@/types/portal";
 
 interface HomeClientProps {
   identity: SiteIdentity;
+  settings: SiteSettings;
   timeline: TimelineStep[];
   schoolLinks: SchoolQuickLink[];
   projects: CouncilProject[];
@@ -69,6 +72,12 @@ const SERVICE_LINKS = [
     subtitle: "โครงสร้างคณะกรรมการ",
     icon: UsersThree,
   },
+  {
+    href: "/links",
+    title: "ศูนย์รวมลิงก์โรงเรียน",
+    subtitle: "รวมทุกระบบและโซเชียล",
+    icon: LinkSimple,
+  },
 ] as const;
 
 function renderTimelineIcon(icon: TimelineStep["icon"]) {
@@ -86,6 +95,7 @@ function renderSchoolIcon(icon: SchoolQuickLink["icon"]) {
 
 export function HomeClient({
   identity,
+  settings,
   timeline,
   schoolLinks,
   projects,
@@ -118,10 +128,35 @@ export function HomeClient({
 
   return (
     <div className="max-w-[1120px] mx-auto px-4 md:px-6 pt-5 md:pt-7 space-y-8 md:space-y-10">
+      {/* Optional Admin-Controlled Urgent Announcement Strip */}
+      {settings.urgentBannerEnabled && settings.urgentBannerText.trim() && (
+        <div
+          role="region"
+          aria-label="ประกาศด่วนจากสภานักเรียน"
+          className="bg-[#FEF5CC] border border-[#D4A900]/35 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[14px] text-[#0A0D16]"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <MegaphoneSimple
+              size={18}
+              weight="regular"
+              className="text-[#946200] shrink-0"
+              aria-hidden="true"
+            />
+            <p className="font-medium leading-snug">{settings.urgentBannerText}</p>
+          </div>
+          {settings.urgentBannerHref && (
+            <Link
+              href={settings.urgentBannerHref}
+              className="text-[13px] font-semibold text-[#0B2499] hover:underline shrink-0"
+            >
+              ดูรายละเอียด
+            </Link>
+          )}
+        </div>
+      )}
+
       {/* ================================================================
           BAND 1: MODERN VARSITY DUOTONE ROYAL-BLUE HERO
-          4 Signature Techniques: Duotone Photo Wash, Cutout Portrait,
-          Dot-Capped Line Framing, Single White Pill Capsule
          ================================================================ */}
       <section
         aria-label="แบนเนอร์หลักสภานักเรียน"
@@ -140,9 +175,7 @@ export function HomeClient({
                 height={20}
                 className="w-5 h-5 object-contain"
               />
-              <span>
-                รุ่นที่ {identity.generation} ปีการศึกษา {identity.academicYearBe}
-              </span>
+              <span>{settings.heroPillText}</span>
             </div>
 
             {/* Editorial Headline framed by Dot-Capped White Lines */}
@@ -154,7 +187,7 @@ export function HomeClient({
               </div>
 
               <h1 className="text-[34px] sm:text-[42px] lg:text-[52px] font-bold tracking-tight leading-[1.08] text-white">
-                SSM KOR NOR {identity.generation}
+                {settings.heroTitle}
               </h1>
 
               <div className="flex items-center" aria-hidden="true">
@@ -165,16 +198,16 @@ export function HomeClient({
             </div>
 
             <p className="text-[15px] md:text-[16px] text-white/90 max-w-[480px] leading-relaxed">
-              ศูนย์กลางข่าวประกาศ ปฏิทินกิจกรรม โหวตลับออนไลน์ และบริการนักเรียนโรงเรียนสุรศักดิ์มนตรี
+              {settings.heroSubtitle}
             </p>
 
             {/* Single Dominant Primary CTA (Varsity Gold) + Calm Secondary Action */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
-                href="/votes"
+                href={settings.heroPrimaryCtaHref || "/votes"}
                 className="inline-flex items-center justify-center min-h-[44px] px-6 rounded-xl bg-[#F5C400] hover:bg-[#D4A900] text-[#0A0D16] text-[15px] font-semibold transition-colors duration-200"
               >
-                โหวตเสื้อกีฬาคณะสี
+                {settings.heroPrimaryCtaLabel || "โหวตเสื้อกีฬาคณะสี"}
               </Link>
               <Link
                 href="/feedback"
@@ -188,7 +221,7 @@ export function HomeClient({
           {/* Right Portrait Column — Uncropped 3-Student Blazers Portrait blended seamlessly */}
           <div className="md:col-span-5 flex justify-center md:justify-end self-end">
             <img
-              src="/images/hero-blazers.webp"
+              src={settings.heroPortraitUrl || "/images/hero-blazers.webp"}
               alt="คณะกรรมการสภานักเรียนโรงเรียนสุรศักดิ์มนตรี"
               width={360}
               height={420}
@@ -199,15 +232,15 @@ export function HomeClient({
       </section>
 
       {/* ================================================================
-          BAND 2: 3-STEP HORIZONTAL CHEVRON TIMELINE (PRE KOR NOR)
+          BAND 2: 3-STEP HORIZONTAL CHEVRON TIMELINE
          ================================================================ */}
       <section
-        aria-label="กำหนดการรับสมัครคณะกรรมการสภานักเรียน"
+        aria-label="กำหนดการสำคัญของสภานักเรียน"
         className="bg-white rounded-2xl border border-[#0A0D16]/8 px-5 py-5 md:px-7 md:py-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-[#0A0D16]/8">
           <h2 className="text-[18px] font-semibold text-[#0A0D16]">
-            กำหนดการ PRE KOR NOR รุ่นที่ 55
+            {settings.timelineTitle}
           </h2>
           <Link
             href="/news/pre-kor-nor-55"
@@ -247,7 +280,7 @@ export function HomeClient({
       </section>
 
       {/* ================================================================
-          BAND 3: ASYMMETRIC BENTO — SERVICES (LEFT) + SCHOOL SYSTEMS (RIGHT)
+          BAND 3: ASYMMETRIC BENTO — SERVICES (LEFT) + SCHOOL SYSTEMS & SPLIT QR (RIGHT)
          ================================================================ */}
       <section
         aria-label="บริการนักเรียนและระบบโรงเรียน"
@@ -324,24 +357,26 @@ export function HomeClient({
           )}
         </div>
 
-        {/* Right: Existing Surasakmontree School Systems + Split Access Panel */}
+        {/* Right: Existing Surasakmontree School Systems + Real Split QR Access Zone */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-[#0A0D16]/8 overflow-hidden flex flex-col justify-between">
           <div className="p-5 md:p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <img
-                src="/images/logo-school.png"
-                alt="ตราโรงเรียนสุรศักดิ์มนตรี"
-                width={28}
-                height={28}
-                className="w-7 h-7 object-contain shrink-0"
-              />
-              <div>
-                <h2 className="text-[18px] font-semibold text-[#0A0D16] leading-tight">
-                  ระบบโรงเรียนสุรศักดิ์มนตรี
-                </h2>
-                <p className="text-[13px] text-[#4B5565]">
-                  ลิงก์ตรงไปยังระบบเดิมของโรงเรียน
-                </p>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <img
+                  src="/images/logo-school.png"
+                  alt="ตราโรงเรียนสุรศักดิ์มนตรี"
+                  width={28}
+                  height={28}
+                  className="w-7 h-7 object-contain shrink-0"
+                />
+                <div>
+                  <h2 className="text-[18px] font-semibold text-[#0A0D16] leading-tight">
+                    ระบบโรงเรียนสุรศักดิ์มนตรี
+                  </h2>
+                  <p className="text-[13px] text-[#4B5565]">
+                    ลิงก์ตรงไปยังระบบเดิมของโรงเรียน
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -370,22 +405,39 @@ export function HomeClient({
             </div>
           </div>
 
-          {/* Signature Split Royal-Blue Footer Strip */}
+          {/* Signature Split White + Royal-Blue Real Scannable QR Code Strip */}
           <div className="bg-[#0B2499] text-white px-5 py-4 flex items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <p className="text-[14px] font-semibold">
-                ระบบโหวตออนไลน์กำลังเปิดรับคะแนน
+            <div className="space-y-1.5 min-w-0">
+              <p className="text-[14px] font-semibold leading-snug">
+                สแกน QR เพื่อยืมอุปกรณ์หรือโหวตกิจกรรม
               </p>
               <p className="text-[12px] text-white/80 font-mono tabular-nums">
-                เปิดอยู่ {activePollCount} รายการ ใช้รหัสนักเรียน 5 หลัก
+                โหวตเปิดอยู่ {activePollCount} รายการ ใช้รหัสนักเรียน 5 หลัก
               </p>
+              <div className="pt-1 flex flex-wrap gap-2">
+                <Link
+                  href="/votes"
+                  className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-white text-[#0B2499] text-[12px] font-semibold hover:bg-[#E2E8FB] transition-colors"
+                >
+                  หน้าโหวต
+                </Link>
+                <Link
+                  href="/borrow"
+                  className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-white/15 text-white text-[12px] font-medium hover:bg-white/25 transition-colors"
+                >
+                  ยืมคืน QR
+                </Link>
+              </div>
             </div>
-            <Link
-              href="/votes"
-              className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-white text-[#0B2499] text-[13px] font-semibold hover:bg-[#E2E8FB] transition-colors shrink-0"
-            >
-              เข้าสู่หน้าโหวต
-            </Link>
+            <div className="bg-white p-1.5 rounded-xl shrink-0">
+              <img
+                src="/api/qr?path=/borrow"
+                alt="QR Code สำหรับเข้าสู่หน้ายืมคืนอุปกรณ์สภานักเรียน"
+                width={76}
+                height={76}
+                className="w-[76px] h-[76px] block"
+              />
+            </div>
           </div>
         </div>
       </section>

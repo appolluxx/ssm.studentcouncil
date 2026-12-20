@@ -5,19 +5,30 @@ import {
   sanitizeStudentCode,
   verifyStudentSessionToken,
 } from "../src/lib/auth/student-session";
+import { generateQrSvg } from "../src/lib/qr/generate-svg";
+import { buildEventsIcs } from "../src/lib/calendar/ics";
 import {
   castSecretBallotLocal,
+  createAdminBorrowItemLocal,
+  createAdminCampLocal,
+  createAdminCampusRoomLocal,
   createAdminEventLocal,
+  createAdminMemberLocal,
   createAdminNewsLocal,
+  createAdminPollLocal,
+  createAdminPortfolioLocal,
   createFeedbackTicketLocal,
   deleteAdminContentLocal,
+  exportPortalBackupLocal,
   getAdminSnapshot,
   getPublicSnapshot,
+  importStudentsCsvLocal,
   lookupFeedbackTicketLocal,
   performBorrowActionLocal,
   resetLocalStoreForTests,
   transitionContentStatusLocal,
   updateFeedbackTicketLocal,
+  updateSiteSettingsLocal,
 } from "../src/lib/data/store";
 
 describe("Student Session & Forgiving Input Helpers", () => {
@@ -34,11 +45,9 @@ describe("Student Session & Forgiving Input Helpers", () => {
     expect(verified?.studentId).toBe("stu-001");
     expect(verified?.studentCodeHash).toHaveLength(64);
 
-    // Tampered token must fail verification
     const tampered = `${token.slice(0, -4)}AAAA`;
     expect(verifyStudentSessionToken(tampered)).toBeNull();
 
-    // Expired token must fail verification
     const expired = createStudentSessionToken("stu-001", "54321", -10);
     expect(verifyStudentSessionToken(expired)).toBeNull();
   });
@@ -51,7 +60,7 @@ describe("Student Session & Forgiving Input Helpers", () => {
   });
 });
 
-describe("Secret Ballot Voting (1 Person 1 Vote)", () => {
+describe("Secret Ballot Voting & Strict Student Roster Verification", () => {
   beforeEach(() => {
     resetLocalStoreForTests();
   });
@@ -77,6 +86,50 @@ describe("Secret Ballot Voting (1 Person 1 Vote)", () => {
       expect(secondStudent.poll.totalVotes).toBe(2);
     }
   });
+
+  it("enforces Super Admin CSV student roster when strict mode is enabled", () => {
+    // Editor & Approver are blocked (403) from importing student CSV
+    const editorTry = importStudentsCsvLocal({
+      csvText: "55101,ม.5,5/1",
+      enforceStrictRoster: true,
+      actorName: "ฝ่ายประชาสัมพันธ์",
+      actorRole: "editor",
+    });
+    expect(editorTry.ok).toBe(false);
+    if (!editorTry.ok) expect(editorTry.status).toBe(403);
+
+    const approverTry = importStudentsCsvLocal({
+      csvText: "55101,ม.5,5/1",
+      enforceStrictRoster: true,
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
+    expect(approverTry.ok).toBe(false);
+    if (!approverTry.ok) expect(approverTry.status).toBe(403);
+
+    // Super Admin imports 2 students in strict mode
+    const imported = importStudentsCsvLocal({
+      csvText: "student_code,grade_level,classroom\n55101,ม.5,5/1\n55102,ม.6,6/2\nbadrow",
+      enforceStrictRoster: true,
+      actorName: "ผู้ดูแลระบบ",
+      actorRole: "super_admin",
+    });
+    expect(imported.ok).toBe(true);
+    if (imported.ok) {
+      expect(imported.imported).toBe(2);
+      expect(imported.skipped).toBe(1);
+      expect(imported.summary.totalStudents).toBe(2);
+    }
+
+    // Student NOT in roster gets 403
+    const outsiderVote = castSecretBallotLocal("sports-shirt-2569", "99999", "opt-classic");
+    expect(outsiderVote.ok).toBe(false);
+    if (!outsiderVote.ok) expect(outsiderVote.status).toBe(403);
+
+    // Student IN roster succeeds
+    const validVote = castSecretBallotLocal("sports-shirt-2569", "55101", "opt-classic");
+    expect(validVote.ok).toBe(true);
+  });
 });
 
 describe("Feedback Tickets & QR Borrow Lifecycle", () => {
@@ -84,15 +137,17 @@ describe("Feedback Tickets & QR Borrow Lifecycle", () => {
     resetLocalStoreForTests();
   });
 
-  it("creates a ticket, looks it up case-insensitively, and reflects admin reply", () => {
+  it("creates a ticket with optional attachment, looks it up, and reflects admin reply", () => {
     const ticket = createFeedbackTicketLocal({
       category: "สถานที่และอุปกรณ์",
       title: "หลอดไฟทางเดินอาคาร 2 ดับ",
       detail: "หลอดไฟหน้าห้อง 221 ดับ 2 ดวงในช่วงเย็น",
       location: "อาคาร 2 ชั้น 2",
+      attachmentUrl: "data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=",
       isAnonymousPublic: true,
     });
     expect(ticket.ticketCode).toMatch(/^SSM\d{4}$/);
+    expect(ticket.attachmentUrl).toContain("data:image/webp");
 
     const found = lookupFeedbackTicketLocal(ticket.ticketCode.toLowerCase());
     expect(found?.id).toBe(ticket.id);
@@ -121,7 +176,7 @@ describe("Feedback Tickets & QR Borrow Lifecycle", () => {
     expect(afterReply?.councilReply).toContain("เปลี่ยนหลอดไฟเรียบร้อยแล้ว");
   });
 
-  it("prevents double-checkout on QR borrow and restores availability on return", () => {
+  it("prevents double-checkout on QR borrow, records transaction history, and restores on return", () => {
     const checkout1 = performBorrowActionLocal({
       itemCode: "UMB-001",
       action: "checkout",
@@ -147,15 +202,20 @@ describe("Feedback Tickets & QR Borrow Lifecycle", () => {
     });
     expect(returned.ok).toBe(true);
     if (returned.ok) expect(returned.item.status).toBe("available");
+
+    const txs = getAdminSnapshot().borrowTransactions;
+    expect(txs.length).toBe(1);
+    expect(txs[0].itemCode).toBe("UMB-001");
+    expect(txs[0].returnedAt).toBeTruthy();
   });
 });
 
-describe("No-Code Admin Approval Workflow & Strict RBAC", () => {
+describe("No-Code Admin CMS Across All 10 Modules, PDPA & Handover Backup", () => {
   beforeEach(() => {
     resetLocalStoreForTests();
   });
 
-  it("blocks editor from publishing/deleting, lets approver publish to public feed, and logs audit", () => {
+  it("enforces RBAC on news/events/polls/camps/members and PDPA consent on portfolios", () => {
     const draft = createAdminNewsLocal({
       title: "ประกาศทดสอบระบบคิวอนุมัติ",
       summary: "สรุปข่าวทดสอบการส่งตรวจและอนุมัติเผยแพร่",
@@ -171,10 +231,8 @@ describe("No-Code Admin Approval Workflow & Strict RBAC", () => {
       actorRole: "editor",
     });
 
-    // Must NOT appear in public snapshot before approval
     expect(getPublicSnapshot().news.some((n) => n.id === draft.id)).toBe(false);
 
-    // Editor self-publish must fail with 403
     const selfPublish = transitionContentStatusLocal({
       id: draft.id,
       entityType: "news",
@@ -185,7 +243,6 @@ describe("No-Code Admin Approval Workflow & Strict RBAC", () => {
     expect(selfPublish.ok).toBe(false);
     if (!selfPublish.ok) expect(selfPublish.status).toBe(403);
 
-    // Editor delete must fail with 403
     const editorDelete = deleteAdminContentLocal({
       id: draft.id,
       entityType: "news",
@@ -195,7 +252,6 @@ describe("No-Code Admin Approval Workflow & Strict RBAC", () => {
     expect(editorDelete.ok).toBe(false);
     if (!editorDelete.ok) expect(editorDelete.status).toBe(403);
 
-    // Approver publishes cleanly -> immediately visible publicly
     const approved = transitionContentStatusLocal({
       id: draft.id,
       entityType: "news",
@@ -206,7 +262,135 @@ describe("No-Code Admin Approval Workflow & Strict RBAC", () => {
     expect(approved.ok).toBe(true);
     expect(getPublicSnapshot().news.some((n) => n.id === draft.id)).toBe(true);
 
-    // Create + approve event + audit log verification
+    // Poll creation -> approval -> live secret vote
+    const newPoll = createAdminPollLocal({
+      title: "โหวตวงดนตรีงานวันเด็ก",
+      description: "เลือกวงดนตรีเปิดเวที",
+      endsAt: "2027-06-30T23:59:59+07:00",
+      options: [
+        { label: "วงที่ 1 อะคูสติก", description: "โฟล์คซอง" },
+        { label: "วงที่ 2 ร็อก", description: "สตริง" },
+      ],
+      resultVisibility: "after_vote",
+      submitForReview: true,
+      actorName: "ฝ่ายกิจกรรม",
+      actorRole: "editor",
+    });
+    expect(getPublicSnapshot().polls.some((p) => p.id === newPoll.id)).toBe(false);
+    transitionContentStatusLocal({
+      id: newPoll.id,
+      entityType: "poll",
+      status: "published",
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
+    expect(getPublicSnapshot().polls.some((p) => p.id === newPoll.id)).toBe(true);
+
+    // Portfolio without PDPA consent MUST NOT publish!
+    const noConsentPf = createAdminPortfolioLocal({
+      ownerDisplayName: "รุ่นพี่ไม่ยินยอม",
+      graduationYearBe: 2569,
+      university: "มก.",
+      faculty: "วิศวกรรมศาสตร์",
+      admissionRound: "TCAS รอบ 1",
+      fileUrl: "https://example.com/pf",
+      consentConfirmed: false,
+      submitForReview: true,
+      actorName: "ฝ่ายวิชาการ",
+      actorRole: "editor",
+    });
+    const blockedPf = transitionContentStatusLocal({
+      id: noConsentPf.id,
+      entityType: "portfolio",
+      status: "published",
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
+    expect(blockedPf.ok).toBe(false);
+    if (!blockedPf.ok) expect(blockedPf.status).toBe(400);
+
+    // Camp, Member, QR Item, Campus Room, Site Settings
+    const camp = createAdminCampLocal({
+      title: "ค่ายเยาวชนผู้นำ ส.ศ.ม.",
+      organizer: "สภานักเรียน",
+      targetGrades: "ม.4 ถึง ม.5",
+      deadlineLabel: "30 มิ.ย. 69",
+      applyUrl: "/calendar",
+      tags: ["ภาวะผู้นำ"],
+      submitForReview: true,
+      actorName: "ฝ่ายวิชาการ",
+      actorRole: "editor",
+    });
+    transitionContentStatusLocal({
+      id: camp.id,
+      entityType: "camp",
+      status: "published",
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
+    expect(getPublicSnapshot().camps.some((c) => c.id === camp.id)).toBe(true);
+
+    const member = createAdminMemberLocal({
+      fullName: "ทดสอบ กรรมการใหม่",
+      position: "ฝ่ายเทคโนโลยี",
+      department: "ฝ่ายสื่อสารองค์กร",
+      tier: "committee",
+      submitForReview: true,
+      actorName: "ฝ่ายเลขานุการ",
+      actorRole: "editor",
+    });
+    transitionContentStatusLocal({
+      id: member.id,
+      entityType: "member",
+      status: "published",
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
+    expect(getPublicSnapshot().members.some((m) => m.id === member.id)).toBe(true);
+
+    const qrItem = createAdminBorrowItemLocal({
+      itemCode: "UMB-009",
+      category: "umbrella",
+      name: "ร่มสภา คันที่ 09",
+      condition: "ปกติ",
+      locationNote: "ห้องสภา",
+      actorName: "ฝ่ายพัสดุ",
+      actorRole: "editor",
+    });
+    expect(qrItem.ok).toBe(true);
+
+    const room = createAdminCampusRoomLocal({
+      buildingId: "b-1",
+      floor: "ชั้น 1",
+      roomCode: "115",
+      roomName: "ห้องพยาบาล",
+      roomType: "บริการ",
+      keywords: ["พยาบาล", "ยา"],
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
+    expect(room.ok).toBe(true);
+
+    const settingsUpdated = updateSiteSettingsLocal({
+      settings: {
+        urgentBannerEnabled: true,
+        urgentBannerText: "ประกาศทดสอบแบนเนอร์ด่วน",
+      },
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
+    expect(settingsUpdated.ok).toBe(true);
+    expect(getPublicSnapshot().settings.urgentBannerEnabled).toBe(true);
+
+    // Backup export strictly Super Admin and omits students & voter hashes
+    expect(exportPortalBackupLocal("approver").ok).toBe(false);
+    const backup = exportPortalBackupLocal("super_admin");
+    expect(backup.ok).toBe(true);
+    if (backup.ok) {
+      expect("students" in backup.data).toBe(false);
+      expect("pollVoterHashes" in backup.data).toBe(false);
+    }
+
     const ev = createAdminEventLocal({
       title: "กิจกรรมประชุมสภาสัญจร",
       description: "รับฟังความคิดเห็นระดับชั้น ม.ต้น",
@@ -218,17 +402,34 @@ describe("No-Code Admin Approval Workflow & Strict RBAC", () => {
       actorName: "ฝ่ายกิจกรรม",
       actorRole: "editor",
     });
-    const evApproved = transitionContentStatusLocal({
+    transitionContentStatusLocal({
       id: ev.id,
       entityType: "event",
       status: "published",
       actorName: "ประธานนักเรียน",
       actorRole: "approver",
     });
-    expect(evApproved.ok).toBe(true);
     expect(getPublicSnapshot().events.some((e) => e.id === ev.id)).toBe(true);
 
     const logs = getAdminSnapshot().auditLogs;
     expect(logs.some((l) => l.entityId === draft.id && l.action === "approve")).toBe(true);
+  });
+});
+
+describe("QR SVG Generator & RFC 5545 Calendar (.ics) Builder", () => {
+  it("generates a valid SVG QR code locally", async () => {
+    const svg = await generateQrSvg("https://council.surasak.ac.th/borrow?code=UMB-001");
+    expect(svg).toContain("<svg");
+    expect(svg).toContain("</svg>");
+    expect(svg).toContain("<path");
+  });
+
+  it("generates a valid VCALENDAR .ics file for council events", () => {
+    const { events } = getPublicSnapshot();
+    const ics = buildEventsIcs(events);
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("BEGIN:VEVENT");
+    expect(ics).toContain("DTSTART;TZID=Asia/Bangkok:");
+    expect(ics).toContain("END:VCALENDAR");
   });
 });
