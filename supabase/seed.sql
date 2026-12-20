@@ -45,13 +45,7 @@ begin
       (v_year_id, 'เว็บไซต์โรงเรียน', 'โรงเรียนสุรศักดิ์มนตรี', 'globe', 'https://www.surasak.ac.th/', true, 'school_services', 4);
   end if;
 
-  -- Official News & Announcements
-  insert into public.news (academic_year_id, slug, title, summary, content_md, category, cover_image_path, is_pinned, status, published_at)
-  values
-    (v_year_id, 'pre-kor-nor-55', 'PRE KOR NOR รุ่นที่ 55 รอบเพิ่มเติม', 'เปิดรับสมัครคณะกรรมการสภานักเรียน ประจำปีการศึกษา 2569 สำหรับนักเรียนชั้นมัธยมศึกษาปีที่ 5 ส่งพอร์ตโฟลิโอรูปแบบไฟล์ PDF', 'เงื่อนไขและคุณสมบัติ: เป็นนักเรียนระดับชั้นมัธยมศึกษาปีที่ 5 ไม่มีผลการเรียนติด 0 ร มส มีความรับผิดชอบต่อหน้าที่และพร้อมเสียสละเวลาเพื่อส่วนรวม ปิดรับสมัคร 6 มิถุนายน 2569 ประกาศรายชื่อ 7 มิถุนายน และสัมภาษณ์ 8 มิถุนายน ณ ห้องสภานักเรียน', 'รับสมัคร', '/images/poster-prekornor.webp', true, 'published', now()),
-    (v_year_id, 'ratchapruek-houses-2569', 'ประกาศคณะสี ประจำปีการศึกษา 2569', 'ตรวจสอบรายชื่อคณะสีทั้ง 5 คณะของงานราชพฤกษ์เกมส์ พร้อมกำหนดการซ้อมกิจกรรม', 'นักเรียนสามารถตรวจสอบรายชื่อคณะสีประจำห้องเรียนทั้ง 5 คณะ (สุรสีห์ รพีพัฒน์ ศักดิ์ธำรง มนต์ภักดี และสีฟ้า) พร้อมติดตามตารางซ้อมพาเหรดและแข่งขันกีฬา', 'กีฬาสี', '/images/poster-houses.webp', false, 'published', now()),
-    (v_year_id, 'vote-sports-shirt-2569', 'เปิดโหวตแบบเสื้อกีฬาคณะสี 2569', 'ร่วมลงคะแนนเลือกแบบเสื้อกีฬาประจำคณะสี ผ่านระบบโหวตลับ จำกัด 1 สิทธิ์ต่อคน', 'ขอเชิญนักเรียนโรงเรียนสุรศักดิ์มนตรีทุกคนร่วมลงคะแนนเลือกแบบเสื้อกีฬาคณะสีผ่านระบบตรวจสอบสิทธิ์ฝั่งเซิร์ฟเวอร์', 'โหวต', '/images/poster-vote.webp', false, 'published', now())
-  on conflict (slug) do nothing;
+  -- News table intentionally starts empty so the council publishes real posts via /admin or Instagram sync.
 
   -- Sample Poll (Secret Ballot)
   insert into public.polls (academic_year_id, slug, title, description, starts_at, ends_at, requires_verification, submission_limit_mode, is_secret_ballot, result_visibility, status, published_at)

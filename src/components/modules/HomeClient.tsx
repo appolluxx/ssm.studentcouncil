@@ -243,10 +243,10 @@ export function HomeClient({
             {settings.timelineTitle}
           </h2>
           <Link
-            href="/news/pre-kor-nor-55"
+            href="/calendar"
             className="text-[14px] font-medium text-[#0B2499] hover:underline"
           >
-            อ่านรายละเอียดการรับสมัคร
+            ดูปฏิทินกิจกรรมทั้งหมด
           </Link>
         </div>
 
@@ -463,108 +463,129 @@ export function HomeClient({
           </Link>
         </div>
 
-        {/* Search & Category Filter Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative flex-1 max-w-md">
-            <MagnifyingGlass
-              size={18}
-              weight="regular"
-              aria-hidden="true"
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#667085]"
-            />
-            <label htmlFor="home-news-search" className="sr-only">
-              ค้นหาข่าวและประกาศ
-            </label>
-            <input
-              id="home-news-search"
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ค้นหาชื่อกิจกรรม กีฬาสี หรือประกาศ"
-              className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-[#D8DEE9] text-[14px] text-[#0A0D16] placeholder:text-[#667085]"
-            />
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="กรองตามหมวดหมู่"
-            className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0"
-          >
-            {categories.map((cat) => {
-              const selected = cat === activeCategory;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`h-10 px-4 rounded-xl text-[14px] font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
-                    selected
-                      ? "bg-[#0B2499] text-white font-semibold"
-                      : "bg-white border border-[#D8DEE9] text-[#273046] hover:bg-[#EBEFF7]"
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {filteredNews.length === 0 ? (
+        {news.length === 0 ? (
           <div className="bg-white rounded-2xl border border-[#0A0D16]/8 p-10 text-center space-y-3">
             <p className="text-[16px] font-semibold text-[#0A0D16]">
-              ไม่พบข่าวที่ตรงกับคำค้นหา
+              ยังไม่มีโพสต์ข่าวหรือประกาศในขณะนี้
             </p>
-            <p className="text-[14px] text-[#4B5565]">
-              ลองล้างตัวกรองหรือพิมพ์คำค้นอื่นเพื่อดูประกาศทั้งหมด
+            <p className="text-[14px] text-[#4B5565] max-w-md mx-auto leading-relaxed">
+              ทีมสภานักเรียนสามารถเพิ่มโพสต์ใหม่ได้ทันทีจากระบบหลังบ้าน หรือรอเชื่อมต่อฟีดจาก Instagram {identity.instagram}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setActiveCategory("ทั้งหมด");
-              }}
-              className="h-10 px-5 rounded-xl bg-[#0B2499] text-white text-[14px] font-semibold cursor-pointer"
-            >
-              แสดงข่าวทั้งหมด
-            </button>
+            <div className="pt-1">
+              <Link
+                href="/admin"
+                className="inline-flex items-center justify-center h-10 px-5 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] text-white text-[14px] font-semibold transition-colors"
+              >
+                เพิ่มโพสต์ในระบบหลังบ้าน
+              </Link>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {filteredNews.map((item) => (
-              <Link
-                key={item.id}
-                href={`/news/${item.slug}`}
-                className="group bg-white rounded-2xl border border-[#0A0D16]/8 hover:border-[#0B2499]/35 overflow-hidden flex flex-col transition-colors duration-200"
+          <>
+            {/* Search & Category Filter Bar */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="relative flex-1 max-w-md">
+                <MagnifyingGlass
+                  size={18}
+                  weight="regular"
+                  aria-hidden="true"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#667085]"
+                />
+                <label htmlFor="home-news-search" className="sr-only">
+                  ค้นหาข่าวและประกาศ
+                </label>
+                <input
+                  id="home-news-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="ค้นหาชื่อกิจกรรม กีฬาสี หรือประกาศ"
+                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-[#D8DEE9] text-[14px] text-[#0A0D16] placeholder:text-[#667085]"
+                />
+              </div>
+
+              <div
+                role="tablist"
+                aria-label="กรองตามหมวดหมู่"
+                className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0"
               >
-                <div className="aspect-[4/5] w-full bg-[#EBEEF5] overflow-hidden">
-                  <img
-                    src={item.coverImage}
-                    alt={item.title}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-1.5">
-                    <span className="inline-block text-[12px] font-semibold text-[#0B2499]">
-                      {item.category}
-                    </span>
-                    <h3 className="text-[15px] font-semibold text-[#0A0D16] leading-snug line-clamp-2 group-hover:text-[#0B2499] transition-colors">
-                      {item.title}
-                    </h3>
-                    <p className="text-[13px] text-[#4B5565] line-clamp-2 leading-relaxed">
-                      {item.summary}
-                    </p>
-                  </div>
-                  <p className="text-[12px] font-mono text-[#667085] tabular-nums pt-2 border-t border-[#0A0D16]/6">
-                    {item.specDate}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
+                {categories.map((cat) => {
+                  const selected = cat === activeCategory;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setActiveCategory(cat)}
+                      className={`h-10 px-4 rounded-xl text-[14px] font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+                        selected
+                          ? "bg-[#0B2499] text-white font-semibold"
+                          : "bg-white border border-[#D8DEE9] text-[#273046] hover:bg-[#EBEFF7]"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {filteredNews.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-[#0A0D16]/8 p-10 text-center space-y-3">
+                <p className="text-[16px] font-semibold text-[#0A0D16]">
+                  ไม่พบข่าวที่ตรงกับคำค้นหา
+                </p>
+                <p className="text-[14px] text-[#4B5565]">
+                  ลองล้างตัวกรองหรือพิมพ์คำค้นอื่นเพื่อดูประกาศทั้งหมด
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setActiveCategory("ทั้งหมด");
+                  }}
+                  className="h-10 px-5 rounded-xl bg-[#0B2499] text-white text-[14px] font-semibold cursor-pointer"
+                >
+                  แสดงข่าวทั้งหมด
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {filteredNews.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/news/${item.slug}`}
+                    className="group bg-white rounded-2xl border border-[#0A0D16]/8 hover:border-[#0B2499]/35 overflow-hidden flex flex-col transition-colors duration-200"
+                  >
+                    <div className="aspect-[4/5] w-full bg-[#EBEEF5] overflow-hidden">
+                      <img
+                        src={item.coverImage}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <span className="inline-block text-[12px] font-semibold text-[#0B2499]">
+                          {item.category}
+                        </span>
+                        <h3 className="text-[15px] font-semibold text-[#0A0D16] leading-snug line-clamp-2 group-hover:text-[#0B2499] transition-colors">
+                          {item.title}
+                        </h3>
+                        <p className="text-[13px] text-[#4B5565] line-clamp-2 leading-relaxed">
+                          {item.summary}
+                        </p>
+                      </div>
+                      <p className="text-[12px] font-mono text-[#667085] tabular-nums pt-2 border-t border-[#0A0D16]/6">
+                        {item.specDate}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </section>
 
