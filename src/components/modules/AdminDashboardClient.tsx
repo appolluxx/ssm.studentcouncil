@@ -36,15 +36,30 @@ const ROLE_META: Record<AdminRole, { label: string; actorName: string }> = {
 export function AdminDashboardClient({
   initialData,
   initialRole,
+  initialTab,
   supabaseReady,
 }: {
   initialData: AdminSnapshot;
   initialRole: AdminRole;
+  initialTab?: string;
   supabaseReady: boolean;
 }) {
+  const validTabs: AdminTab[] = [
+    "queue",
+    "create",
+    "feedback",
+    "inventory",
+    "settings",
+    "system",
+  ];
+  const resolvedTab: AdminTab =
+    initialTab && validTabs.includes(initialTab as AdminTab)
+      ? (initialTab as AdminTab)
+      : "queue";
+
   const [data, setData] = useState<AdminSnapshot>(initialData);
   const [role, setRole] = useState<AdminRole>(initialRole);
-  const [activeTab, setActiveTab] = useState<AdminTab>("queue");
+  const [activeTab, setActiveTab] = useState<AdminTab>(resolvedTab);
   const [queueFilter, setQueueFilter] = useState<QueueFilter>("pending_review");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [alertBanner, setAlertBanner] = useState<{

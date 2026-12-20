@@ -50,6 +50,18 @@ export interface SiteSettings {
   urgentBannerHref: string;
   timelineTitle: string;
   timelineSteps: TimelineStep[];
+  instagramFeedUrl: string;
+  instagramPostLimit: number;
+}
+
+export interface InstagramFeedPost {
+  id: string;
+  permalink: string;
+  imageUrl: string;
+  caption: string;
+  mediaType: "IMAGE" | "CAROUSEL_ALBUM" | "VIDEO";
+  timestamp: string;
+  dateLabel: string;
 }
 
 export interface TimelineStep {

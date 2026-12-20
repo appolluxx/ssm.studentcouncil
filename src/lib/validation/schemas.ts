@@ -211,6 +211,18 @@ export const adminSiteSettingsSchema = z.object({
   urgentBannerText: z.string().trim().max(220).optional(),
   urgentBannerHref: z.string().trim().max(200).optional(),
   timelineTitle: z.string().trim().max(120).optional(),
+  instagramFeedUrl: z
+    .string()
+    .trim()
+    .max(300)
+    .refine(
+      (v) => v === "" || /^https:\/\/feeds\.behold\.so\/[A-Za-z0-9_-]+$/i.test(v),
+      {
+        message: "ลิงก์ฟีดต้องขึ้นต้นด้วย https://feeds.behold.so/ เท่านั้น",
+      }
+    )
+    .optional(),
+  instagramPostLimit: z.coerce.number().int().min(4).max(12).optional(),
   timelineSteps: z
     .array(
       z.object({

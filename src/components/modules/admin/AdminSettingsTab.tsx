@@ -1,8 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin, SlidersHorizontal, Trash } from "@phosphor-icons/react";
-import type { AdminRole, CampusBuilding, SiteSettings } from "@/types/portal";
+import {
+  Camera,
+  CheckCircle,
+  MapPin,
+  SlidersHorizontal,
+  Trash,
+  WarningCircle,
+} from "@phosphor-icons/react";
+import type {
+  AdminRole,
+  CampusBuilding,
+  InstagramFeedPost,
+  SiteSettings,
+} from "@/types/portal";
 
 export function AdminSettingsTab({
   settings,
@@ -19,6 +31,22 @@ export function AdminSettingsTab({
   onSaved: (msg: string) => Promise<void>;
   onError: (msg: string) => void;
 }) {
+  // Instagram Behold.so Feed fields
+  const [instagramFeedUrl, setInstagramFeedUrl] = useState(
+    settings.instagramFeedUrl || ""
+  );
+  const [instagramPostLimit, setInstagramPostLimit] = useState<number>(
+    settings.instagramPostLimit || 8
+  );
+  const [testingIg, setTestingIg] = useState(false);
+  const [savingIg, setSavingIg] = useState(false);
+  const [igTestResult, setIgTestResult] = useState<{
+    ok: boolean;
+    message: string;
+    posts: InstagramFeedPost[];
+  } | null>(null);
+
+  // Hero & Urgent Banner fields
   const [heroPillText, setHeroPillText] = useState(settings.heroPillText);
   const [heroTitle, setHeroTitle] = useState(settings.heroTitle);
   const [heroSubtitle, setHeroSubtitle] = useState(settings.heroSubtitle);
@@ -38,6 +66,76 @@ export function AdminSettingsTab({
   const [roomName, setRoomName] = useState("");
   const [keywords, setKeywords] = useState("");
   const [savingRoom, setSavingRoom] = useState(false);
+
+  async function handleTestInstagramFeed() {
+    setIgTestResult(null);
+    setTestingIg(true);
+    try {
+      const res = await fetch("/api/instagram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          feedUrl: instagramFeedUrl.trim(),
+          limit: instagramPostLimit,
+          actorName,
+          actorRole: role,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setIgTestResult({
+          ok: false,
+          message: json.message || "ไม่สามารถดึงข้อมูลจากลิงก์นี้ได้",
+          posts: [],
+        });
+        return;
+      }
+      setIgTestResult({
+        ok: true,
+        message: json.message,
+        posts: json.posts || [],
+      });
+    } catch {
+      setIgTestResult({
+        ok: false,
+        message: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ทดสอบฟีดได้",
+        posts: [],
+      });
+    } finally {
+      setTestingIg(false);
+    }
+  }
+
+  async function handleSaveInstagramSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingIg(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          instagramFeedUrl: instagramFeedUrl.trim(),
+          instagramPostLimit,
+          actorName,
+          actorRole: role,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        onError(json.message || "บันทึกลิงก์ฟีด Instagram ไม่สำเร็จ");
+        return;
+      }
+      await onSaved(
+        instagramFeedUrl.trim()
+          ? "บันทึกการเชื่อมต่อฟีด Instagram อัตโนมัติเรียบร้อยแล้ว"
+          : "ยกเลิกการเชื่อมต่อฟีด Instagram เรียบร้อยแล้ว"
+      );
+    } catch {
+      onError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
+    } finally {
+      setSavingIg(false);
+    }
+  }
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
@@ -129,7 +227,159 @@ export function AdminSettingsTab({
 
   return (
     <div className="space-y-6">
-      {/* Hero & Urgent Banner Settings */}
+      {/* 1. Automatic Instagram Feed Sync via Behold.so (Free Tier) */}
+      <form
+        onSubmit={handleSaveInstagramSettings}
+        className="bg-white rounded-2xl border border-[#0A0D16]/8 p-6 space-y-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Camera size={18} className="text-[#0B2499]" aria-hidden="true" />
+              <h2 className="text-[18px] font-semibold text-[#0A0D16]">
+                ดึงรูปและโพสต์จาก Instagram อัตโนมัติ (Behold.so ฟรี)
+              </h2>
+            </div>
+            <p className="text-[13px] text-[#4B5565]">
+              เมื่อวางลิงก์ JSON Feed จาก Behold.so เว็บจะดึงโพสต์ล่าสุดจาก @ssm.studentcouncil มาแสดงบนหน้าแรกและหน้าข่าวโดยอัตโนมัติ
+            </p>
+          </div>
+          <span
+            className={`px-3 py-1 rounded-lg text-[12px] font-semibold ${
+              settings.instagramFeedUrl
+                ? "bg-[#E6F6EE] text-[#0F633A]"
+                : "bg-[#EBEEF5] text-[#4B5565]"
+            }`}
+          >
+            {settings.instagramFeedUrl ? "เชื่อมต่อแล้ว" : "ยังไม่เชื่อมต่อ"}
+          </span>
+        </div>
+
+        {/* 3-Step Plain-Thai Setup Guide */}
+        <ol className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[13px] text-[#273046]">
+          <li className="p-3.5 rounded-xl bg-[#F5F7FA] space-y-1">
+            <p className="font-semibold text-[#0B2499]">ขั้นที่ 1 เชื่อมบัญชี IG</p>
+            <p className="text-[#4B5565] leading-relaxed">
+              เข้า{" "}
+              <a
+                href="https://behold.so"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#0B2499] font-medium hover:underline"
+              >
+                behold.so
+              </a>{" "}
+              สมัครฟรีแล้วเชื่อมบัญชี @ssm.studentcouncil
+            </p>
+          </li>
+          <li className="p-3.5 rounded-xl bg-[#F5F7FA] space-y-1">
+            <p className="font-semibold text-[#0B2499]">ขั้นที่ 2 สร้าง JSON Feed</p>
+            <p className="text-[#4B5565] leading-relaxed">
+              กด Create Feed เลือกแบบ JSON Feed แล้วคัดลอกลิงก์ https://feeds.behold.so/...
+            </p>
+          </li>
+          <li className="p-3.5 rounded-xl bg-[#F5F7FA] space-y-1">
+            <p className="font-semibold text-[#0B2499]">ขั้นที่ 3 วางลิงก์และบันทึก</p>
+            <p className="text-[#4B5565] leading-relaxed">
+              วางลิงก์ด้านล่าง กดทดสอบดึงรูป แล้วกดบันทึก เว็บจะอัปเดตภาพเองทุกครั้งที่ลง IG
+            </p>
+          </li>
+        </ol>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="md:col-span-9 space-y-1.5">
+            <label
+              htmlFor="set-ig-feed-url"
+              className="block text-[13px] font-semibold text-[#0A0D16]"
+            >
+              ลิงก์ Behold.so JSON Feed URL
+            </label>
+            <input
+              id="set-ig-feed-url"
+              type="url"
+              value={instagramFeedUrl}
+              onChange={(e) => setInstagramFeedUrl(e.target.value)}
+              placeholder="https://feeds.behold.so/xxxxxxxxxxxxxx"
+              className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#D8DEE9] font-mono text-[13px]"
+            />
+          </div>
+
+          <div className="md:col-span-3 space-y-1.5">
+            <label
+              htmlFor="set-ig-limit"
+              className="block text-[13px] font-semibold text-[#0A0D16]"
+            >
+              จำนวนโพสต์ที่แสดง
+            </label>
+            <select
+              id="set-ig-limit"
+              value={instagramPostLimit}
+              onChange={(e) => setInstagramPostLimit(Number(e.target.value))}
+              className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#D8DEE9] text-[14px]"
+            >
+              <option value={4}>4 โพสต์ล่าสุด</option>
+              <option value={8}>8 โพสต์ล่าสุด</option>
+              <option value={12}>12 โพสต์ล่าสุด</option>
+            </select>
+          </div>
+        </div>
+
+        {igTestResult && (
+          <div
+            role={igTestResult.ok ? "status" : "alert"}
+            className={`p-4 rounded-2xl text-[13px] space-y-3 ${
+              igTestResult.ok
+                ? "bg-[#E6F6EE] text-[#0F633A] border border-[#0F633A]/20"
+                : "bg-[#FDECEC] text-[#B51220] border border-[#E11D2E]/25"
+            }`}
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              {igTestResult.ok ? (
+                <CheckCircle size={18} aria-hidden="true" />
+              ) : (
+                <WarningCircle size={18} aria-hidden="true" />
+              )}
+              <span>{igTestResult.message}</span>
+            </div>
+            {igTestResult.posts.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {igTestResult.posts.slice(0, 4).map((p) => (
+                  <div
+                    key={p.id}
+                    className="rounded-xl overflow-hidden bg-white border border-[#0A0D16]/8"
+                  >
+                    <img
+                      src={p.imageUrl}
+                      alt={p.caption.slice(0, 40)}
+                      className="w-full aspect-[4/5] object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="submit"
+            disabled={savingIg}
+            className="h-10 px-5 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-50 text-white text-[14px] font-semibold cursor-pointer"
+          >
+            {savingIg ? "กำลังบันทึก..." : "บันทึกลิงก์ฟีด Instagram"}
+          </button>
+          <button
+            type="button"
+            disabled={testingIg || !instagramFeedUrl.trim()}
+            onClick={handleTestInstagramFeed}
+            className="h-10 px-4 rounded-xl bg-[#F5F7FA] hover:bg-[#E2E8FB] disabled:opacity-50 text-[#0A0D16] border border-[#D8DEE9] text-[13px] font-semibold cursor-pointer"
+          >
+            {testingIg ? "กำลังทดสอบดึงข้อมูล..." : "ทดสอบดึงรูปจาก IG"}
+          </button>
+        </div>
+      </form>
+
+      {/* 2. Hero & Urgent Banner Settings */}
       <form
         onSubmit={handleSaveSettings}
         className="bg-white rounded-2xl border border-[#0A0D16]/8 p-6 space-y-5"
@@ -248,7 +498,7 @@ export function AdminSettingsTab({
         </button>
       </form>
 
-      {/* Campus Map Room Management */}
+      {/* 3. Campus Map Room Management */}
       <section className="bg-white rounded-2xl border border-[#0A0D16]/8 p-6 space-y-5">
         <div className="flex items-center gap-2.5">
           <MapPin size={18} className="text-[#0B2499]" aria-hidden="true" />

@@ -77,6 +77,8 @@ export const INITIAL_SITE_SETTINGS: SiteSettings = {
   urgentBannerHref: "/news",
   timelineTitle: "กำหนดการ PRE KOR NOR รุ่นที่ 55",
   timelineSteps: TIMELINE_STEPS,
+  instagramFeedUrl: "",
+  instagramPostLimit: 8,
 };
 
 export const SCHOOL_QUICK_LINKS: SchoolQuickLink[] = [

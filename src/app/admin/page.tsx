@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string }>;
+  searchParams: Promise<{ role?: string; tab?: string }>;
 }) {
   const supabaseReady = isSupabaseConfigured();
   const sp = await searchParams;
@@ -40,6 +40,7 @@ export default async function AdminPage({
     <AdminDashboardClient
       initialData={snapshot}
       initialRole={initialRole}
+      initialTab={sp.tab}
       supabaseReady={supabaseReady}
     />
   );

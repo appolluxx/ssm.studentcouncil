@@ -8,6 +8,10 @@ import {
 import { generateQrSvg } from "../src/lib/qr/generate-svg";
 import { buildEventsIcs } from "../src/lib/calendar/ics";
 import {
+  isValidBeholdFeedUrl,
+  parseBeholdPayload,
+} from "../src/lib/instagram/behold";
+import {
   castSecretBallotLocal,
   createAdminBorrowItemLocal,
   createAdminCampLocal,
@@ -431,5 +435,63 @@ describe("QR SVG Generator & RFC 5545 Calendar (.ics) Builder", () => {
     expect(ics).toContain("BEGIN:VEVENT");
     expect(ics).toContain("DTSTART;TZID=Asia/Bangkok:");
     expect(ics).toContain("END:VCALENDAR");
+  });
+});
+
+describe("Behold.so Instagram Auto-Sync Parser & SSRF Guard", () => {
+  it("accepts only official https://feeds.behold.so/ URLs and blocks SSRF attempts", () => {
+    expect(isValidBeholdFeedUrl("https://feeds.behold.so/AbC123_xyz")).toBe(true);
+    expect(isValidBeholdFeedUrl("http://feeds.behold.so/AbC123")).toBe(false);
+    expect(isValidBeholdFeedUrl("https://localhost:3000/api/admin")).toBe(false);
+    expect(isValidBeholdFeedUrl("https://evil.com/feeds.behold.so/abc")).toBe(false);
+  });
+
+  it("parses Behold v2 payload preferring optimized WebP sizes and pruned captions", () => {
+    const parsed = parseBeholdPayload(
+      {
+        username: "ssm.studentcouncil",
+        posts: [
+          {
+            id: "ig-1",
+            permalink: "https://www.instagram.com/p/ABC123/",
+            mediaType: "IMAGE",
+            mediaUrl: "https://scontent.cdninstagram.com/raw.jpg",
+            prunedCaption: "ประกาศกิจกรรมวันศุกร์ Friday Showcase",
+            caption: "ประกาศกิจกรรมวันศุกร์ #SSM #Surasakmontree",
+            timestamp: "2026-06-12T08:00:00+0000",
+            sizes: {
+              medium: {
+                mediaUrl: "https://behold.pictures/abc/medium.webp",
+                width: 700,
+                height: 875,
+              },
+            },
+          },
+          {
+            id: "ig-2",
+            permalink: "https://www.instagram.com/reel/XYZ789/",
+            mediaType: "VIDEO",
+            mediaUrl: null,
+            prunedCaption: "บรรยากาศงานราชพฤกษ์เกมส์",
+            timestamp: "2026-06-15T10:00:00+0000",
+            sizes: {
+              medium: {
+                mediaUrl: "https://behold.pictures/xyz/thumb.webp",
+                width: 700,
+                height: 875,
+              },
+            },
+          },
+        ],
+      },
+      8
+    );
+
+    expect(parsed.username).toBe("ssm.studentcouncil");
+    expect(parsed.posts).toHaveLength(2);
+    expect(parsed.posts[0].imageUrl).toBe("https://behold.pictures/abc/medium.webp");
+    expect(parsed.posts[0].caption).toBe("ประกาศกิจกรรมวันศุกร์ Friday Showcase");
+    expect(parsed.posts[1].mediaType).toBe("VIDEO");
+    expect(parsed.posts[1].imageUrl).toBe("https://behold.pictures/xyz/thumb.webp");
   });
 });
