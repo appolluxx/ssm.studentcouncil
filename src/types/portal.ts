@@ -1,0 +1,200 @@
+export type AdminRole = "editor" | "approver" | "super_admin";
+
+export type ContentStatus =
+  | "draft"
+  | "pending_review"
+  | "published"
+  | "rejected"
+  | "archived";
+
+export type TicketStatus = "new" | "in_progress" | "resolved" | "closed";
+export type BorrowStatus = "available" | "borrowed" | "maintenance" | "lost";
+export type MemberTier =
+  | "advisor"
+  | "executive"
+  | "secretary"
+  | "division_head"
+  | "committee";
+
+export interface SiteIdentity {
+  thaiName: string;
+  englishName: string;
+  shortName: string;
+  acronym: string;
+  generation: number;
+  academicYearBe: number;
+  instagram: string;
+  tiktok: string;
+  facebook: string;
+  about: string;
+  vision: string;
+  missions: string[];
+  objectives: string[];
+}
+
+export interface TimelineStep {
+  id: string;
+  title: string;
+  dateLabel: string;
+  icon: "calendar" | "clipboard" | "megaphone";
+}
+
+export interface CouncilProject {
+  id: string;
+  title: string;
+  summary: string;
+  category: string;
+}
+
+export interface SchoolQuickLink {
+  id: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  icon: "graduation" | "users" | "card" | "globe";
+}
+
+export interface NewsItem {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  contentMd: string;
+  category: string;
+  coverImage: string;
+  isPinned: boolean;
+  status: ContentStatus;
+  specDate: string;
+  specTime: string;
+  specLocation: string;
+  specAudience: string;
+  createdByName: string;
+  reviewNote?: string;
+  publishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventItem {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  location: string;
+  dateIso: string; // YYYY-MM-DD
+  timeLabel: string;
+  status: ContentStatus;
+  createdByName: string;
+  reviewNote?: string;
+  createdAt: string;
+}
+
+export interface PollOption {
+  id: string;
+  label: string;
+  description: string;
+  votes: number;
+}
+
+export interface PollItem {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+  requiresVerification: boolean;
+  isSecretBallot: boolean;
+  status: ContentStatus;
+  options: PollOption[];
+  totalVotes: number;
+}
+
+export interface FeedbackTicket {
+  id: string;
+  ticketCode: string;
+  category: string;
+  title: string;
+  detail: string;
+  location: string;
+  isAnonymousPublic: boolean;
+  status: TicketStatus;
+  councilReply?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BorrowItem {
+  id: string;
+  itemCode: string;
+  category: "umbrella" | "sport" | "equipment";
+  name: string;
+  condition: string;
+  status: BorrowStatus;
+  locationNote: string;
+  borrowedByMasked?: string;
+  dueAt?: string;
+}
+
+export interface CampusRoom {
+  id: string;
+  floor: string;
+  roomCode: string;
+  roomName: string;
+  roomType: string;
+  keywords: string[];
+}
+
+export interface CampusBuilding {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  rooms: CampusRoom[];
+}
+
+export interface CampItem {
+  id: string;
+  slug: string;
+  title: string;
+  organizer: string;
+  targetGrades: string;
+  deadlineLabel: string;
+  applyUrl: string;
+  tags: string[];
+  status: ContentStatus;
+}
+
+export interface PortfolioItem {
+  id: string;
+  slug: string;
+  ownerDisplayName: string;
+  graduationYearBe: number;
+  university: string;
+  faculty: string;
+  admissionRound: string;
+  fileUrl: string;
+  consentConfirmed: boolean;
+  status: ContentStatus;
+}
+
+export interface MemberItem {
+  id: string;
+  fullName: string;
+  position: string;
+  department: string;
+  tier: MemberTier;
+  sortOrder: number;
+  status: ContentStatus;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorName: string;
+  actorRole: AdminRole;
+  action: "create" | "update" | "submit" | "approve" | "reject" | "archive" | "delete" | "reply";
+  entityType: string;
+  entityId: string;
+  summary: string;
+  createdAt: string;
+}

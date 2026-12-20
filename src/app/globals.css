@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-anuphan), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* SSM Modern Varsity Core Palette */
+  --color-primary-100: #e2e8fb;
+  --color-primary-500: #0b2499;
+  --color-primary-600: #091d7d;
+  --color-primary-700: #071661;
+  --color-primary-800: #050f45;
+
+  --color-accent-100: #fef5cc;
+  --color-accent-500: #f5c400;
+  --color-accent-600: #d4a900;
+
+  /* Quiet Cool Neutral Chrome (outside Hero & Posters) */
+  --color-gray-00: #ffffff;
+  --color-gray-50: #f5f7fa;
+  --color-gray-100: #ebeef5;
+  --color-gray-200: #d8dee9;
+  --color-gray-500: #667085;
+  --color-gray-600: #4b5565;
+  --color-gray-700: #273046;
+  --color-gray-950: #0a0d16;
+
+  /* Semantic Status Tokens */
+  --color-green-100: #e6f6ee;
+  --color-green-600: #0f633a;
+  --color-yellow-100: #fef5db;
+  --color-yellow-700: #946200;
+  --color-red-100: #fdecec;
+  --color-red-500: #e11d2e;
+  --color-red-700: #b51220;
+
+  /* 5 Houses (Ratchapruek Games) */
+  --color-house-purple: #6d28d9;
+  --color-house-pink: #db2777;
+  --color-house-green: #15803d;
+  --color-house-orange: #ea580c;
+  --color-house-blue: #0284c7;
+
+  --ease-ssm: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  background-color: var(--color-gray-50);
+  color: var(--color-gray-950);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--color-gray-50);
+  color: var(--color-gray-950);
+  line-height: 1.65;
+  letter-spacing: 0;
+  overflow-x: clip;
+}
+
+/* Tabular figures for metrics, times, dates, and codes */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature Technique 1: Duotone Royal-Blue Photo Wash + Subtle Blueprint Grid */
+.varsity-hero-surface {
+  background-color: var(--color-primary-500);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Smooth portrait edge blend so blazer portrait melts naturally into Royal Blue */
+.hero-portrait-mask {
+  mask-image:
+    linear-gradient(to right, transparent 0%, black 16%, black 94%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, black 12%, black 100%);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, black 16%, black 94%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, black 12%, black 100%);
+  -webkit-mask-composite: source-in;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Accessible focus-visible ring across all controls */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+}
+
+.varsity-hero-surface :where(a, button):focus-visible {
+  outline-color: var(--color-accent-500);
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--color-primary-500);
+  color: #ffffff;
+  padding: 12px 16px;
+  font-weight: 600;
+  border-radius: 0 0 12px 0;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

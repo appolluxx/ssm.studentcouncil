@@ -1,0 +1,31 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build & cache
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# Local env files (NEVER commit secrets!)
+.env
+.env.local
+.env.*.local
+
+# Internal council folder with private PDFs, personnel lists & finance docs (PDPA protection)
+สภานักเรียนโรงเรียนสุรศักดิ์มนตรี/
+*.csv
+
+# Local agent / design scratch artifacts
+.impeccable/
+.agents/
+skills-lock.json
+.data/
+
+# Logs & OS files
+npm-debug.log*
+.DS_Store
+Thumbs.db
