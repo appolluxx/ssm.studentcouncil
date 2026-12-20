@@ -45,32 +45,7 @@ begin
       (v_year_id, 'เว็บไซต์โรงเรียน', 'โรงเรียนสุรศักดิ์มนตรี', 'globe', 'https://www.surasak.ac.th/', true, 'school_services', 4);
   end if;
 
-  -- News table intentionally starts empty so the council publishes real posts via /admin or Instagram sync.
-
-  -- Sample Poll (Secret Ballot)
-  insert into public.polls (academic_year_id, slug, title, description, starts_at, ends_at, requires_verification, submission_limit_mode, is_secret_ballot, result_visibility, status, published_at)
-  values (
-    v_year_id,
-    'sports-shirt-2569',
-    'โหวตแบบเสื้อกีฬาคณะสี 2569',
-    'ร่วมเลือกแบบเสื้อกีฬาประจำงานราชพฤกษ์เกมส์ ประจำปีการศึกษา 2569 ระบบตรวจสอบสิทธิ์ด้วยรหัสนักเรียนและแยกบันทึกคะแนนเป็นความลับ',
-    now() - interval '1 day',
-    now() + interval '90 days',
-    true,
-    'once_per_student',
-    true,
-    'always',
-    'published',
-    now()
-  )
-  on conflict (slug) do nothing;
-
-  select id into v_poll_id from public.polls where slug = 'sports-shirt-2569';
-  if v_poll_id is not null and not exists (select 1 from public.poll_options where poll_id = v_poll_id) then
-    insert into public.poll_options (poll_id, label, description, sort_order) values
-      (v_poll_id, 'แบบ A คลาสสิก', 'คอปกแต่งแถบสีทอง ลายผ้าเรียบทางการ', 1),
-      (v_poll_id, 'แบบ B สปอร์ต', 'คอวีลายกราฟิกประจำคณะสี ระบายอากาศดี', 2);
-  end if;
+  -- News, Events, and Polls start empty so real council content & AI-extracted IG calendar dates populate cleanly.
 
   -- Official Student Council Executive & Division Structure (from โครงสร้าง สภานักเรียนโรงเรียนสุรศักดิ์มนตรี.pdf)
   if not exists (select 1 from public.members where academic_year_id = v_year_id) then

@@ -11,6 +11,7 @@ import {
   isValidBeholdFeedUrl,
   parseBeholdPayload,
 } from "../src/lib/instagram/behold";
+import { extractEventsFromPostHeuristic } from "../src/lib/ai/extract-ig-events";
 import {
   castSecretBallotLocal,
   createAdminBorrowItemLocal,
@@ -33,6 +34,7 @@ import {
   transitionContentStatusLocal,
   updateFeedbackTicketLocal,
   updateSiteSettingsLocal,
+  upsertInstagramCalendarEventsLocal,
 } from "../src/lib/data/store";
 
 describe("Student Session & Forgiving Input Helpers", () => {
@@ -65,26 +67,53 @@ describe("Student Session & Forgiving Input Helpers", () => {
 });
 
 describe("Secret Ballot Voting & Strict Student Roster Verification", () => {
+  let pollSlug = "";
+  let optionAId = "";
+  let optionBId = "";
+
   beforeEach(() => {
     resetLocalStoreForTests();
+    const poll = createAdminPollLocal({
+      title: "โหวตแบบเสื้อกีฬาคณะสี 2569",
+      description: "โหวตลับ",
+      endsAt: "2027-03-31T23:59:59+07:00",
+      options: [
+        { label: "แบบ A คลาสสิก", description: "ทางการ" },
+        { label: "แบบ B สปอร์ต", description: "สปอร์ต" },
+      ],
+      resultVisibility: "always",
+      submitForReview: true,
+      actorName: "ฝ่ายกิจกรรม",
+      actorRole: "editor",
+    });
+    transitionContentStatusLocal({
+      id: poll.id,
+      entityType: "poll",
+      status: "published",
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
+    pollSlug = poll.slug;
+    optionAId = poll.options[0].id;
+    optionBId = poll.options[1].id;
   });
 
   it("accepts first valid vote and blocks duplicate vote with 409", () => {
-    const first = castSecretBallotLocal("sports-shirt-2569", "55001", "opt-classic");
+    const first = castSecretBallotLocal(pollSlug, "55001", optionAId);
     expect(first.ok).toBe(true);
     if (first.ok) {
       expect(first.poll.totalVotes).toBe(1);
-      expect(first.poll.options.find((o) => o.id === "opt-classic")?.votes).toBe(1);
+      expect(first.poll.options.find((o) => o.id === optionAId)?.votes).toBe(1);
     }
 
-    const dup = castSecretBallotLocal("sports-shirt-2569", "55001", "opt-sport");
+    const dup = castSecretBallotLocal(pollSlug, "55001", optionBId);
     expect(dup.ok).toBe(false);
     if (!dup.ok) {
       expect(dup.status).toBe(409);
       expect(dup.code).toBe("ALREADY_VOTED");
     }
 
-    const secondStudent = castSecretBallotLocal("sports-shirt-2569", "55002", "opt-sport");
+    const secondStudent = castSecretBallotLocal(pollSlug, "55002", optionBId);
     expect(secondStudent.ok).toBe(true);
     if (secondStudent.ok) {
       expect(secondStudent.poll.totalVotes).toBe(2);
@@ -92,7 +121,6 @@ describe("Secret Ballot Voting & Strict Student Roster Verification", () => {
   });
 
   it("enforces Super Admin CSV student roster when strict mode is enabled", () => {
-    // Editor & Approver are blocked (403) from importing student CSV
     const editorTry = importStudentsCsvLocal({
       csvText: "55101,ม.5,5/1",
       enforceStrictRoster: true,
@@ -111,7 +139,6 @@ describe("Secret Ballot Voting & Strict Student Roster Verification", () => {
     expect(approverTry.ok).toBe(false);
     if (!approverTry.ok) expect(approverTry.status).toBe(403);
 
-    // Super Admin imports 2 students in strict mode
     const imported = importStudentsCsvLocal({
       csvText: "student_code,grade_level,classroom\n55101,ม.5,5/1\n55102,ม.6,6/2\nbadrow",
       enforceStrictRoster: true,
@@ -125,13 +152,11 @@ describe("Secret Ballot Voting & Strict Student Roster Verification", () => {
       expect(imported.summary.totalStudents).toBe(2);
     }
 
-    // Student NOT in roster gets 403
-    const outsiderVote = castSecretBallotLocal("sports-shirt-2569", "99999", "opt-classic");
+    const outsiderVote = castSecretBallotLocal(pollSlug, "99999", optionAId);
     expect(outsiderVote.ok).toBe(false);
     if (!outsiderVote.ok) expect(outsiderVote.status).toBe(403);
 
-    // Student IN roster succeeds
-    const validVote = castSecretBallotLocal("sports-shirt-2569", "55101", "opt-classic");
+    const validVote = castSecretBallotLocal(pollSlug, "55101", optionAId);
     expect(validVote.ok).toBe(true);
   });
 });
@@ -429,6 +454,25 @@ describe("QR SVG Generator & RFC 5545 Calendar (.ics) Builder", () => {
   });
 
   it("generates a valid VCALENDAR .ics file for council events", () => {
+    resetLocalStoreForTests();
+    const ev = createAdminEventLocal({
+      title: "กิจกรรมทดสอบปฏิทิน",
+      description: "รายละเอียด",
+      category: "กิจกรรม",
+      location: "โรงเรียนสุรศักดิ์มนตรี",
+      dateIso: "2026-12-18",
+      timeLabel: "11:30",
+      submitForReview: true,
+      actorName: "ฝ่ายกิจกรรม",
+      actorRole: "editor",
+    });
+    transitionContentStatusLocal({
+      id: ev.id,
+      entityType: "event",
+      status: "published",
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
     const { events } = getPublicSnapshot();
     const ics = buildEventsIcs(events);
     expect(ics).toContain("BEGIN:VCALENDAR");
@@ -438,7 +482,7 @@ describe("QR SVG Generator & RFC 5545 Calendar (.ics) Builder", () => {
   });
 });
 
-describe("Behold.so Instagram Auto-Sync Parser & SSRF Guard", () => {
+describe("Behold.so Instagram Auto-Sync & AI Calendar Event Extraction", () => {
   it("accepts only official https://feeds.behold.so/ URLs and blocks SSRF attempts", () => {
     expect(isValidBeholdFeedUrl("https://feeds.behold.so/AbC123_xyz")).toBe(true);
     expect(isValidBeholdFeedUrl("http://feeds.behold.so/AbC123")).toBe(false);
@@ -446,7 +490,7 @@ describe("Behold.so Instagram Auto-Sync Parser & SSRF Guard", () => {
     expect(isValidBeholdFeedUrl("https://evil.com/feeds.behold.so/abc")).toBe(false);
   });
 
-  it("parses Behold v2 payload preferring optimized WebP sizes and pruned captions", () => {
+  it("parses Behold v2 payload stripping Thai hashtags cleanly without UTF-8 corruption", () => {
     const parsed = parseBeholdPayload(
       {
         username: "ssm.studentcouncil",
@@ -456,9 +500,9 @@ describe("Behold.so Instagram Auto-Sync Parser & SSRF Guard", () => {
             permalink: "https://www.instagram.com/p/ABC123/",
             mediaType: "IMAGE",
             mediaUrl: "https://scontent.cdninstagram.com/raw.jpg",
-            prunedCaption: "ประกาศกิจกรรมวันศุกร์ Friday Showcase",
-            caption: "ประกาศกิจกรรมวันศุกร์ #SSM #Surasakmontree",
-            timestamp: "2026-06-12T08:00:00+0000",
+            prunedCaption: "ประกาศ ุรศักดิ์มนตรี",
+            caption: "ประกาศกิจกรรมวันศุกร์ #สุรศักดิ์มนตรี #SSM",
+            timestamp: "2026-12-12T08:00:00+0000",
             sizes: {
               medium: {
                 mediaUrl: "https://behold.pictures/abc/medium.webp",
@@ -472,8 +516,8 @@ describe("Behold.so Instagram Auto-Sync Parser & SSRF Guard", () => {
             permalink: "https://www.instagram.com/reel/XYZ789/",
             mediaType: "VIDEO",
             mediaUrl: null,
-            prunedCaption: "บรรยากาศงานราชพฤกษ์เกมส์",
-            timestamp: "2026-06-15T10:00:00+0000",
+            caption: "บรรยากาศงานราชพฤกษ์เกมส์ #กีฬาสี",
+            timestamp: "2026-12-15T10:00:00+0000",
             sizes: {
               medium: {
                 mediaUrl: "https://behold.pictures/xyz/thumb.webp",
@@ -490,8 +534,87 @@ describe("Behold.so Instagram Auto-Sync Parser & SSRF Guard", () => {
     expect(parsed.username).toBe("ssm.studentcouncil");
     expect(parsed.posts).toHaveLength(2);
     expect(parsed.posts[0].imageUrl).toBe("https://behold.pictures/abc/medium.webp");
-    expect(parsed.posts[0].caption).toBe("ประกาศกิจกรรมวันศุกร์ Friday Showcase");
+    expect(parsed.posts[0].caption).toBe("ประกาศกิจกรรมวันศุกร์");
     expect(parsed.posts[1].mediaType).toBe("VIDEO");
     expect(parsed.posts[1].imageUrl).toBe("https://behold.pictures/xyz/thumb.webp");
+  });
+
+  it("extracts Thai numerals, multi-day exams, and timed events accurately and deduplicates on re-sync", () => {
+    resetLocalStoreForTests();
+
+    const examEvents = extractEventsFromPostHeuristic({
+      id: "ig-exam",
+      permalink: "https://www.instagram.com/p/exam/",
+      imageUrl: "https://behold.pictures/exam.webp",
+      mediaType: "IMAGE",
+      timestamp: "2026-12-10T13:51:05+0000",
+      dateLabel: "10 ธ.ค. 69",
+      caption:
+        "📢 ประกาศกำหนดการสอบกลางภาคเรียนที่ 2 ปีการศึกษา 2569\n🔹 ระดับชั้นมัธยมศึกษาปีที่ 1–3\nวันที่ 22 และ 24 ธันวาคม 2569\n🔹 ระดับชั้นมัธยมศึกษาปีที่ 4–6\nวันที่ 21, 23 และ 25 ธันวาคม 2569",
+    });
+    expect(examEvents.map((e) => e.dateIso).sort()).toEqual([
+      "2026-12-21",
+      "2026-12-22",
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-25",
+    ]);
+    expect(examEvents[0].category).toBe("สอบและวิชาการ");
+
+    const thaiDigitHoliday = extractEventsFromPostHeuristic({
+      id: "ig-hol",
+      permalink: "https://www.instagram.com/p/hol/",
+      imageUrl: "https://behold.pictures/hol.webp",
+      mediaType: "IMAGE",
+      timestamp: "2026-12-15T08:47:28+0000",
+      dateLabel: "15 ธ.ค. 69",
+      caption: "๑๖ ธันวาคม ๒๕๖๙\nเนื่องในวันหยุดราชการกรณีพิเศษ",
+    });
+    expect(thaiDigitHoliday).toHaveLength(1);
+    expect(thaiDigitHoliday[0].dateIso).toBe("2026-12-16");
+
+    const tourEvent = extractEventsFromPostHeuristic({
+      id: "ig-tour",
+      permalink: "https://www.instagram.com/p/tour/",
+      imageUrl: "https://behold.pictures/tour.webp",
+      mediaType: "IMAGE",
+      timestamp: "2026-12-17T13:18:01+0000",
+      dateLabel: "17 ธ.ค. 69",
+      caption:
+        "SCHOOL TOUR IS COMING!\nเตรียมพบกับ BNK48 & CGM48\n📅 18 ธันวาคม 2569\n⏰ เวลา 11.30 น. เป็นต้นไป\n📍 โรงเรียนสุรศักดิ์มนตรี",
+    });
+    expect(tourEvent).toHaveLength(1);
+    expect(tourEvent[0].dateIso).toBe("2026-12-18");
+    expect(tourEvent[0].timeLabel).toBe("11:30");
+
+    const noDateSticker = extractEventsFromPostHeuristic({
+      id: "ig-sticker",
+      permalink: "https://www.instagram.com/p/sticker/",
+      imageUrl: "https://behold.pictures/sticker.webp",
+      mediaType: "IMAGE",
+      timestamp: "2026-12-17T02:27:12+0000",
+      dateLabel: "17 ธ.ค. 69",
+      caption: "วางขายแล้ว! SSM STICKERS เซตละ 25 บาท บนหอประชุม อาคาร 6 ชั้น 3",
+    });
+    expect(noDateSticker).toHaveLength(0);
+
+    // Upsert twice -> second call must skip duplicates cleanly
+    const allExtracted = [...examEvents, ...thaiDigitHoliday, ...tourEvent];
+    const firstSync = upsertInstagramCalendarEventsLocal({
+      extracted: allExtracted,
+      autoPublish: true,
+      actorName: "AI ปฏิทินอัตโนมัติ",
+      actorRole: "approver",
+    });
+    expect(firstSync.added).toHaveLength(7);
+
+    const secondSync = upsertInstagramCalendarEventsLocal({
+      extracted: allExtracted,
+      autoPublish: true,
+      actorName: "AI ปฏิทินอัตโนมัติ",
+      actorRole: "approver",
+    });
+    expect(secondSync.added).toHaveLength(0);
+    expect(secondSync.skipped).toBe(7);
   });
 });

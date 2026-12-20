@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
+  CalendarPlus,
   Camera,
   CheckCircle,
   MapPin,
@@ -38,8 +40,19 @@ export function AdminSettingsTab({
   const [instagramPostLimit, setInstagramPostLimit] = useState<number>(
     settings.instagramPostLimit || 8
   );
+  const [instagramAutoCalendar, setInstagramAutoCalendar] = useState<boolean>(
+    settings.instagramAutoCalendar !== false
+  );
+  const [instagramAutoPublishEvents, setInstagramAutoPublishEvents] =
+    useState<boolean>(settings.instagramAutoPublishEvents !== false);
   const [testingIg, setTestingIg] = useState(false);
+  const [extractingIg, setExtractingIg] = useState(false);
   const [savingIg, setSavingIg] = useState(false);
+  const [igAiResult, setIgAiResult] = useState<{
+    ok: boolean;
+    message: string;
+    events: { title: string; dateIso: string; timeLabel: string; category: string }[];
+  } | null>(null);
   const [igTestResult, setIgTestResult] = useState<{
     ok: boolean;
     message: string;
@@ -106,6 +119,44 @@ export function AdminSettingsTab({
     }
   }
 
+  async function handleRunAiCalendarExtract() {
+    setIgAiResult(null);
+    setExtractingIg(true);
+    try {
+      const res = await fetch("/api/admin/instagram/extract-events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          actorName,
+          actorRole: role,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setIgAiResult({
+          ok: false,
+          message: json.message || "ไม่สามารถสแกนกำหนดการจากโพสต์ IG ได้",
+          events: [],
+        });
+        return;
+      }
+      setIgAiResult({
+        ok: true,
+        message: json.message,
+        events: json.extractedEvents || [],
+      });
+      await onSaved(json.message);
+    } catch {
+      setIgAiResult({
+        ok: false,
+        message: "ไม่สามารถเชื่อมต่อระบบ AI สแกนปฏิทินได้",
+        events: [],
+      });
+    } finally {
+      setExtractingIg(false);
+    }
+  }
+
   async function handleSaveInstagramSettings(e: React.FormEvent) {
     e.preventDefault();
     setSavingIg(true);
@@ -116,6 +167,8 @@ export function AdminSettingsTab({
         body: JSON.stringify({
           instagramFeedUrl: instagramFeedUrl.trim(),
           instagramPostLimit,
+          instagramAutoCalendar,
+          instagramAutoPublishEvents,
           actorName,
           actorRole: role,
         }),
@@ -360,13 +413,94 @@ export function AdminSettingsTab({
           </div>
         )}
 
+        {/* AI Automatic Calendar Extraction Controls */}
+        <div className="p-4 rounded-2xl bg-[#F5F7FA] space-y-2.5">
+          <label className="flex items-center gap-2.5 text-[14px] font-semibold text-[#0A0D16] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={instagramAutoCalendar}
+              onChange={(e) => setInstagramAutoCalendar(e.target.checked)}
+              className="w-4 h-4 accent-[#0B2499]"
+            />
+            <span>เปิดให้ AI อ่านโพสต์ IG แล้วมาร์กกำหนดการและวันสำคัญลงปฏิทินให้อัตโนมัติ</span>
+          </label>
+          <label className="flex items-center gap-2.5 text-[13px] text-[#4B5565] cursor-pointer pl-6">
+            <input
+              type="checkbox"
+              checked={instagramAutoPublishEvents}
+              disabled={!instagramAutoCalendar}
+              onChange={(e) => setInstagramAutoPublishEvents(e.target.checked)}
+              className="w-4 h-4 accent-[#0B2499]"
+            />
+            <span>มาร์กลงปฏิทินสาธารณะทันที (หากไม่ติ๊ก จะส่งเข้าคิวรออนุมัติก่อนเผยแพร่)</span>
+          </label>
+        </div>
+
+        {igAiResult && (
+          <div
+            role={igAiResult.ok ? "status" : "alert"}
+            className={`p-4 rounded-2xl text-[13px] space-y-2.5 ${
+              igAiResult.ok
+                ? "bg-[#E6F6EE] text-[#0F633A] border border-[#0F633A]/20"
+                : "bg-[#FDECEC] text-[#B51220] border border-[#E11D2E]/25"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold">
+                {igAiResult.ok ? (
+                  <CheckCircle size={18} aria-hidden="true" />
+                ) : (
+                  <WarningCircle size={18} aria-hidden="true" />
+                )}
+                <span>{igAiResult.message}</span>
+              </div>
+              {igAiResult.ok && (
+                <Link
+                  href="/calendar"
+                  className="text-[13px] font-semibold text-[#0B2499] hover:underline"
+                >
+                  เปิดดูบนปฏิทิน
+                </Link>
+              )}
+            </div>
+            {igAiResult.events.length > 0 && (
+              <ul className="divide-y divide-[#0F633A]/15 bg-white/80 rounded-xl px-3.5 py-1 text-[#0A0D16]">
+                {igAiResult.events.map((ev, idx) => (
+                  <li
+                    key={`${ev.dateIso}-${idx}`}
+                    className="py-1.5 flex items-baseline justify-between gap-3 text-[13px]"
+                  >
+                    <span className="font-medium truncate">{ev.title}</span>
+                    <span className="font-mono text-[12px] text-[#0B2499] shrink-0 tabular-nums">
+                      {ev.dateIso} ({ev.timeLabel})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-wrap gap-2.5">
           <button
             type="submit"
             disabled={savingIg}
             className="h-10 px-5 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-50 text-white text-[14px] font-semibold cursor-pointer"
           >
-            {savingIg ? "กำลังบันทึก..." : "บันทึกลิงก์ฟีด Instagram"}
+            {savingIg ? "กำลังบันทึก..." : "บันทึกการตั้งค่า IG และ AI"}
+          </button>
+          <button
+            type="button"
+            disabled={extractingIg || !settings.instagramFeedUrl}
+            onClick={handleRunAiCalendarExtract}
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#F5C400] hover:bg-[#D4A900] disabled:opacity-45 text-[#0A0D16] text-[13px] font-semibold cursor-pointer transition-colors"
+          >
+            <CalendarPlus size={16} aria-hidden="true" />
+            <span>
+              {extractingIg
+                ? "AI กำลังอ่านโพสต์ IG..."
+                : "ให้ AI อ่านโพสต์ IG ลงปฏิทินทันที"}
+            </span>
           </button>
           <button
             type="button"

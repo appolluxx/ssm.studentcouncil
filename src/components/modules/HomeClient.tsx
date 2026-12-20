@@ -237,52 +237,54 @@ export function HomeClient({
       </section>
 
       {/* ================================================================
-          BAND 2: 3-STEP HORIZONTAL CHEVRON TIMELINE
+          BAND 2: OPTIONAL 3-STEP HORIZONTAL CHEVRON TIMELINE
          ================================================================ */}
-      <section
-        aria-label="กำหนดการสำคัญของสภานักเรียน"
-        className="bg-white rounded-2xl border border-[#0A0D16]/8 px-5 py-5 md:px-7 md:py-6"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-[#0A0D16]/8">
-          <h2 className="text-[18px] font-semibold text-[#0A0D16]">
-            {settings.timelineTitle}
-          </h2>
-          <Link
-            href="/calendar"
-            className="text-[14px] font-medium text-[#0B2499] hover:underline"
-          >
-            ดูปฏิทินกิจกรรมทั้งหมด
-          </Link>
-        </div>
+      {timeline.length > 0 && (
+        <section
+          aria-label="กำหนดการสำคัญของสภานักเรียน"
+          className="bg-white rounded-2xl border border-[#0A0D16]/8 px-5 py-5 md:px-7 md:py-6"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-[#0A0D16]/8">
+            <h2 className="text-[18px] font-semibold text-[#0A0D16]">
+              {settings.timelineTitle}
+            </h2>
+            <Link
+              href="/calendar"
+              className="text-[14px] font-medium text-[#0B2499] hover:underline"
+            >
+              ดูปฏิทินกิจกรรมทั้งหมด
+            </Link>
+          </div>
 
-        <ol className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-4">
-          {timeline.map((step, index) => (
-            <li key={step.id} className="contents">
-              <div className="flex items-center gap-3.5 py-1">
-                <div className="w-11 h-11 rounded-xl bg-[#F5F7FA] border border-[#0A0D16]/8 text-[#0B2499] flex items-center justify-center shrink-0">
-                  {renderTimelineIcon(step.icon)}
+          <ol className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-4">
+            {timeline.map((step, index) => (
+              <li key={step.id} className="contents">
+                <div className="flex items-center gap-3.5 py-1">
+                  <div className="w-11 h-11 rounded-xl bg-[#F5F7FA] border border-[#0A0D16]/8 text-[#0B2499] flex items-center justify-center shrink-0">
+                    {renderTimelineIcon(step.icon)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold text-[#0A0D16]">
+                      {step.title}
+                    </p>
+                    <p className="text-[13px] font-mono text-[#4B5565] tabular-nums">
+                      {step.dateLabel}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-[15px] font-semibold text-[#0A0D16]">
-                    {step.title}
-                  </p>
-                  <p className="text-[13px] font-mono text-[#4B5565] tabular-nums">
-                    {step.dateLabel}
-                  </p>
-                </div>
-              </div>
-              {index < timeline.length - 1 && (
-                <div
-                  aria-hidden="true"
-                  className="hidden md:flex items-center justify-center text-[#0B2499]/50 px-1"
-                >
-                  <CaretRight size={22} weight="regular" />
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
-      </section>
+                {index < timeline.length - 1 && (
+                  <div
+                    aria-hidden="true"
+                    className="hidden md:flex items-center justify-center text-[#0B2499]/50 px-1"
+                  >
+                    <CaretRight size={22} weight="regular" />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {/* ================================================================
           BAND 3: ASYMMETRIC BENTO — SERVICES (LEFT) + SCHOOL SYSTEMS & SPLIT QR (RIGHT)
@@ -414,18 +416,31 @@ export function HomeClient({
           <div className="bg-[#0B2499] text-white px-5 py-4 flex items-center justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
               <p className="text-[14px] font-semibold leading-snug">
-                สแกน QR เพื่อยืมอุปกรณ์หรือโหวตกิจกรรม
+                {activePollCount > 0
+                  ? "สแกน QR เพื่อยืมอุปกรณ์หรือโหวตกิจกรรม"
+                  : "สแกน QR เพื่อยืมคืนร่มและอุปกรณ์กีฬา"}
               </p>
               <p className="text-[12px] text-white/80 font-mono tabular-nums">
-                โหวตเปิดอยู่ {activePollCount} รายการ ใช้รหัสนักเรียน 5 หลัก
+                {activePollCount > 0
+                  ? `โหวตเปิดอยู่ ${activePollCount} รายการ ใช้รหัสนักเรียน 5 หลัก`
+                  : `อุปกรณ์พร้อมยืม ${availableBorrowCount} รายการ ที่ห้องสภานักเรียน`}
               </p>
               <div className="pt-1 flex flex-wrap gap-2">
-                <Link
-                  href="/votes"
-                  className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-white text-[#0B2499] text-[12px] font-semibold hover:bg-[#E2E8FB] transition-colors"
-                >
-                  หน้าโหวต
-                </Link>
+                {activePollCount > 0 ? (
+                  <Link
+                    href="/votes"
+                    className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-white text-[#0B2499] text-[12px] font-semibold hover:bg-[#E2E8FB] transition-colors"
+                  >
+                    หน้าโหวต
+                  </Link>
+                ) : (
+                  <Link
+                    href="/calendar"
+                    className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-white text-[#0B2499] text-[12px] font-semibold hover:bg-[#E2E8FB] transition-colors"
+                  >
+                    ปฏิทินกิจกรรม
+                  </Link>
+                )}
                 <Link
                   href="/borrow"
                   className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-white/15 text-white text-[12px] font-medium hover:bg-white/25 transition-colors"

@@ -32,10 +32,19 @@ import {
   updateBorrowItemStatusLocal,
   updateFeedbackTicketLocal,
   updateSiteSettingsLocal,
+  upsertInstagramCalendarEventsLocal,
   verifyStudentCodeLocal,
   type DeletableEntityType,
   type WorkflowEntityType,
 } from "./store";
+import {
+  fetchInstagramFeed,
+  resolveInstagramFeedUrl,
+} from "@/lib/instagram/behold";
+import {
+  extractCalendarEventsFromInstagramPosts,
+  type ExtractedCalendarEvent,
+} from "@/lib/ai/extract-ig-events";
 import type {
   AdminRole,
   AdminSnapshot,
@@ -1498,6 +1507,186 @@ export async function importStudentsCsv(
   await writeSupabaseAudit(input.actorName, input.actorRole, "import", "students", "csv", `นำเข้ารายชื่อนักเรียน ${rows.length} รายชื่อ`);
   const snap = await fetchAdminSnapshot();
   return { ok: true as const, imported: rows.length, skipped, summary: snap.studentSummary };
+}
+
+let lastAutoCalendarSyncAt = 0;
+const AUTO_SYNC_COOLDOWN_MS = 10 * 60 * 1000;
+
+export async function upsertInstagramCalendarEvents(input: {
+  extracted: ExtractedCalendarEvent[];
+  autoPublish: boolean;
+  actorName: string;
+  actorRole: AdminRole;
+}): Promise<{ addedCount: number; skippedCount: number }> {
+  if (!isSupabaseAdminConfigured()) {
+    const res = upsertInstagramCalendarEventsLocal(input);
+    return { addedCount: res.added.length, skippedCount: res.skipped };
+  }
+
+  const admin = createAdminSupabase();
+  const yearId = await getCurrentAcademicYearId();
+  if (!admin || !yearId) {
+    const res = upsertInstagramCalendarEventsLocal(input);
+    return { addedCount: res.added.length, skippedCount: res.skipped };
+  }
+
+  const { data: existingRows } = await admin
+    .from("events")
+    .select("title, starts_at");
+
+  const existingKeys = new Set(
+    (existingRows ?? []).map((r) => {
+      const dateIso = new Date(r.starts_at).toISOString().slice(0, 10);
+      return `${dateIso}:${String(r.title || "").toLowerCase()}`;
+    })
+  );
+
+  let addedCount = 0;
+  let skippedCount = 0;
+
+  for (const item of input.extracted) {
+    const key = `${item.dateIso}:${item.title.toLowerCase()}`;
+    if (existingKeys.has(key)) {
+      skippedCount += 1;
+      continue;
+    }
+
+    const hhmm = /^\d{2}:\d{2}$/.test(item.timeLabel) ? item.timeLabel : "08:30";
+    const startsAt = `${item.dateIso}T${hhmm}:00+07:00`;
+    const { error } = await admin.from("events").insert({
+      academic_year_id: yearId,
+      title: item.title,
+      description: item.description,
+      category: item.category,
+      location: item.location,
+      starts_at: startsAt,
+      is_all_day: item.timeLabel === "ตลอดวัน",
+      registration_url: item.sourcePermalink || null,
+      created_by_name: "AI ปฏิทินอัตโนมัติ (Instagram)",
+      status: input.autoPublish ? "published" : "pending_review",
+      published_at: input.autoPublish ? new Date().toISOString() : null,
+    });
+
+    if (!error) {
+      existingKeys.add(key);
+      addedCount += 1;
+    }
+  }
+
+  if (addedCount > 0) {
+    await writeSupabaseAudit(
+      input.actorName,
+      input.actorRole,
+      "import",
+      "event",
+      "instagram_ai_sync",
+      `AI อ่านโพสต์ Instagram และมาร์กลงปฏิทินเพิ่ม ${addedCount} รายการ`
+    );
+  }
+
+  return { addedCount, skippedCount };
+}
+
+export async function runInstagramCalendarAiSync(options?: {
+  force?: boolean;
+  actorName?: string;
+  actorRole?: AdminRole;
+}): Promise<{
+  ok: boolean;
+  ran: boolean;
+  engine?: "gemini-ai" | "thai-nlp";
+  scannedPosts: number;
+  extractedCount: number;
+  addedCount: number;
+  skippedCount: number;
+  extractedEvents: ExtractedCalendarEvent[];
+  message: string;
+}> {
+  const snapshot = await fetchPublicSnapshot();
+  const feedUrl = resolveInstagramFeedUrl(snapshot.settings.instagramFeedUrl);
+  if (!feedUrl) {
+    return {
+      ok: false,
+      ran: false,
+      scannedPosts: 0,
+      extractedCount: 0,
+      addedCount: 0,
+      skippedCount: 0,
+      extractedEvents: [],
+      message: "ยังไม่ได้ตั้งค่าลิงก์ฟีด Instagram (Behold.so)",
+    };
+  }
+
+  const now = Date.now();
+  if (!options?.force) {
+    if (!snapshot.settings.instagramAutoCalendar) {
+      return {
+        ok: true,
+        ran: false,
+        scannedPosts: 0,
+        extractedCount: 0,
+        addedCount: 0,
+        skippedCount: 0,
+        extractedEvents: [],
+        message: "ปิดการซิงก์ปฏิทินอัตโนมัติอยู่",
+      };
+    }
+    if (now - lastAutoCalendarSyncAt < AUTO_SYNC_COOLDOWN_MS) {
+      return {
+        ok: true,
+        ran: false,
+        scannedPosts: 0,
+        extractedCount: 0,
+        addedCount: 0,
+        skippedCount: 0,
+        extractedEvents: [],
+        message: "ใช้ข้อมูลปฏิทินล่าสุดที่เพิ่งซิงก์แล้ว",
+      };
+    }
+  }
+
+  const igFeed = await fetchInstagramFeed(
+    feedUrl,
+    snapshot.settings.instagramPostLimit || 12,
+    { bypassCache: Boolean(options?.force) }
+  );
+
+  if (!igFeed.ok || igFeed.posts.length === 0) {
+    return {
+      ok: false,
+      ran: false,
+      scannedPosts: 0,
+      extractedCount: 0,
+      addedCount: 0,
+      skippedCount: 0,
+      extractedEvents: [],
+      message: igFeed.error || "ไม่พบโพสต์จากฟีด Instagram",
+    };
+  }
+
+  lastAutoCalendarSyncAt = now;
+  const extracted = await extractCalendarEventsFromInstagramPosts(igFeed.posts);
+  const { addedCount, skippedCount } = await upsertInstagramCalendarEvents({
+    extracted: extracted.events,
+    autoPublish: snapshot.settings.instagramAutoPublishEvents !== false,
+    actorName: options?.actorName || "AI ปฏิทินอัตโนมัติ",
+    actorRole: options?.actorRole || "approver",
+  });
+
+  return {
+    ok: true,
+    ran: true,
+    engine: extracted.engine,
+    scannedPosts: igFeed.posts.length,
+    extractedCount: extracted.events.length,
+    addedCount,
+    skippedCount,
+    extractedEvents: extracted.events,
+    message:
+      addedCount > 0
+        ? `AI อ่าน ${igFeed.posts.length} โพสต์จาก IG พบกำหนดการ ${extracted.events.length} วัน และเพิ่มลงปฏิทินใหม่ ${addedCount} รายการเรียบร้อยแล้ว`
+        : `AI อ่าน ${igFeed.posts.length} โพสต์จาก IG พบกำหนดการ ${extracted.events.length} วัน (ทุกรายการอยู่ในปฏิทินครบแล้ว)`,
+  };
 }
 
 export async function exportPortalBackup(actorRole: AdminRole) {

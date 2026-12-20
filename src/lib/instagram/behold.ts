@@ -97,8 +97,13 @@ export function parseBeholdPayload(
         ? item.permalink
         : `https://www.instagram.com/${username}/`;
 
-    const rawCaption = (item.prunedCaption || item.caption || "").trim();
-    const cleanedCaption = rawCaption.replace(/\s+/g, " ").trim();
+    // Strip Thai & Latin hashtags cleanly from full caption (Behold's built-in prunedCaption truncates Thai UTF-8 tags)
+    const sourceCaption = (item.caption || item.prunedCaption || "").trim();
+    const cleanedCaption = sourceCaption
+      .replace(/#[\p{L}\p{N}\p{M}_]+/gu, "")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
 
     posts.push({
       id: String(item.id || `ig-${posts.length + 1}`),

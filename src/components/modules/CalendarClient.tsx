@@ -39,12 +39,15 @@ function formatThaiDateBadge(dateIso: string): { day: string; month: string; ful
 }
 
 export function CalendarClient({ events }: { events: EventItem[] }) {
-  const initialDate = events[0]?.dateIso || "2026-06-01";
-  const [initYear, initMonth] = initialDate.split("-").map(Number);
+  const now = new Date();
+  const fallbackIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  const latestEventIso =
+    events.length > 0 ? events[events.length - 1].dateIso : fallbackIso;
+  const [initYear, initMonth] = latestEventIso.split("-").map(Number);
 
   const [viewMode, setViewMode] = useState<"month" | "list">("month");
-  const [viewYear, setViewYear] = useState(initYear || 2026);
-  const [viewMonth, setViewMonth] = useState((initMonth || 6) - 1); // 0-indexed
+  const [viewYear, setViewYear] = useState(initYear || now.getFullYear());
+  const [viewMonth, setViewMonth] = useState((initMonth || now.getMonth() + 1) - 1); // 0-indexed
   const [selectedCategory, setSelectedCategory] = useState("ทั้งหมด");
   const [selectedDate, setSelectedDate] = useState<string>("all");
 
@@ -285,7 +288,11 @@ export function CalendarClient({ events }: { events: EventItem[] }) {
                       </div>
                       <div className="flex items-center gap-1.5 text-[13px] font-mono text-[#4B5565] tabular-nums">
                         <Clock size={15} weight="regular" aria-hidden="true" />
-                        <span>{ev.timeLabel} น.</span>
+                        <span>
+                          {ev.timeLabel === "ตลอดวัน"
+                            ? "ตลอดวัน"
+                            : `${ev.timeLabel} น.`}
+                        </span>
                       </div>
                     </div>
 
@@ -309,13 +316,25 @@ export function CalendarClient({ events }: { events: EventItem[] }) {
                     </div>
                   </div>
 
-                  <a
-                    href={`/api/calendar/ics?id=${encodeURIComponent(ev.id)}`}
-                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#F5F7FA] hover:bg-[#E2E8FB] text-[#0B2499] text-[13px] font-semibold shrink-0 self-start transition-colors"
-                  >
-                    <DownloadSimple size={15} aria-hidden="true" />
-                    <span>เพิ่มลงปฏิทิน</span>
-                  </a>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 self-start">
+                    {ev.sourcePermalink && (
+                      <a
+                        href={ev.sourcePermalink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center h-9 px-3.5 rounded-xl bg-white border border-[#D8DEE9] hover:bg-[#F5F7FA] text-[#273046] text-[13px] font-medium transition-colors"
+                      >
+                        ดูโพสต์บน IG
+                      </a>
+                    )}
+                    <a
+                      href={`/api/calendar/ics?id=${encodeURIComponent(ev.id)}`}
+                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#F5F7FA] hover:bg-[#E2E8FB] text-[#0B2499] text-[13px] font-semibold transition-colors"
+                    >
+                      <DownloadSimple size={15} aria-hidden="true" />
+                      <span>เพิ่มลงปฏิทิน</span>
+                    </a>
+                  </div>
                 </li>
               );
             })}

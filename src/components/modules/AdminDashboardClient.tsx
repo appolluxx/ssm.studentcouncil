@@ -129,15 +129,17 @@ export function AdminDashboardClient({
     const pendingCount = allWorkflow.filter(
       (i) => i.status === "pending_review"
     ).length;
-    const publishedCount = allWorkflow.filter(
-      (i) => i.status === "published"
+    const publishedContentCount =
+      data.news.filter((n) => n.status === "published").length +
+      data.events.filter((e) => e.status === "published").length;
+    const publishedMembersCount = data.members.filter(
+      (m) => m.status === "published"
     ).length;
-    const totalVotes = data.polls.reduce((acc, p) => acc + p.totalVotes, 0);
     return {
       pendingCount,
-      publishedCount,
+      publishedContentCount,
       feedbackCount: data.feedback.length,
-      totalVotes,
+      publishedMembersCount,
     };
   }, [data]);
 
@@ -371,9 +373,9 @@ export function AdminDashboardClient({
           </p>
         </div>
         <div className="space-y-0.5">
-          <p className="text-[13px] text-[#4B5565]">เผยแพร่แล้วทั้งหมด</p>
+          <p className="text-[13px] text-[#4B5565]">ข่าวและปฏิทินที่เผยแพร่</p>
           <p className="font-mono text-[28px] font-semibold text-[#0B2499] tabular-nums">
-            {liveStats.publishedCount}
+            {liveStats.publishedContentCount}
           </p>
         </div>
         <div className="space-y-0.5">
@@ -383,9 +385,9 @@ export function AdminDashboardClient({
           </p>
         </div>
         <div className="space-y-0.5">
-          <p className="text-[13px] text-[#4B5565]">คะแนนโหวตทั้งหมด</p>
+          <p className="text-[13px] text-[#4B5565]">ทำเนียบ ก.น. รุ่นที่ 55</p>
           <p className="font-mono text-[28px] font-semibold text-[#0F633A] tabular-nums">
-            {liveStats.totalVotes}
+            {liveStats.publishedMembersCount}
           </p>
         </div>
       </div>

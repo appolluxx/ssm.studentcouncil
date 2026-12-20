@@ -52,6 +52,8 @@ export interface SiteSettings {
   timelineSteps: TimelineStep[];
   instagramFeedUrl: string;
   instagramPostLimit: number;
+  instagramAutoCalendar: boolean;
+  instagramAutoPublishEvents: boolean;
 }
 
 export interface InstagramFeedPost {
@@ -118,6 +120,8 @@ export interface EventItem {
   status: ContentStatus;
   createdByName: string;
   reviewNote?: string;
+  sourceInstagramId?: string;
+  sourcePermalink?: string;
   createdAt: string;
 }
 

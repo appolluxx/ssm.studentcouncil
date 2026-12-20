@@ -104,10 +104,17 @@ function hydrateState(raw: Partial<LocalStoreState>): LocalStoreState {
     settings: {
       ...defaults.settings,
       ...(raw.settings ?? {}),
-      timelineSteps:
-        raw.settings?.timelineSteps && raw.settings.timelineSteps.length > 0
-          ? raw.settings.timelineSteps
-          : defaults.settings.timelineSteps,
+      timelineSteps: Array.isArray(raw.settings?.timelineSteps)
+        ? raw.settings.timelineSteps
+        : defaults.settings.timelineSteps,
+      instagramAutoCalendar:
+        typeof raw.settings?.instagramAutoCalendar === "boolean"
+          ? raw.settings.instagramAutoCalendar
+          : defaults.settings.instagramAutoCalendar,
+      instagramAutoPublishEvents:
+        typeof raw.settings?.instagramAutoPublishEvents === "boolean"
+          ? raw.settings.instagramAutoPublishEvents
+          : defaults.settings.instagramAutoPublishEvents,
     },
     news: Array.isArray(raw.news) ? raw.news : defaults.news,
     events: Array.isArray(raw.events) ? raw.events : defaults.events,
@@ -1199,10 +1206,9 @@ export function updateSiteSettingsLocal(input: {
   state.settings = {
     ...state.settings,
     ...input.settings,
-    timelineSteps:
-      input.settings.timelineSteps && input.settings.timelineSteps.length > 0
-        ? input.settings.timelineSteps
-        : state.settings.timelineSteps,
+    timelineSteps: Array.isArray(input.settings.timelineSteps)
+      ? input.settings.timelineSteps
+      : state.settings.timelineSteps,
   };
 
   appendAudit(state, {
@@ -1294,6 +1300,73 @@ export function importStudentsCsvLocal(input: {
     skipped,
     summary: buildStudentSummary(state),
   };
+}
+
+export function upsertInstagramCalendarEventsLocal(input: {
+  extracted: {
+    title: string;
+    description: string;
+    category: string;
+    location: string;
+    dateIso: string;
+    timeLabel: string;
+    sourceInstagramId: string;
+    sourcePermalink: string;
+  }[];
+  autoPublish: boolean;
+  actorName: string;
+  actorRole: AdminRole;
+}): { added: EventItem[]; skipped: number } {
+  const state = readState();
+  const added: EventItem[] = [];
+  let skipped = 0;
+
+  for (const item of input.extracted) {
+    const duplicate = state.events.some(
+      (ev) =>
+        ev.dateIso === item.dateIso &&
+        ((item.sourceInstagramId &&
+          ev.sourceInstagramId === item.sourceInstagramId &&
+          ev.title === item.title) ||
+          ev.title.toLowerCase() === item.title.toLowerCase())
+    );
+    if (duplicate) {
+      skipped += 1;
+      continue;
+    }
+
+    const created: EventItem = {
+      id: `ev-ig-${crypto.randomUUID().slice(0, 8)}`,
+      title: item.title,
+      description: item.description,
+      category: item.category,
+      location: item.location,
+      dateIso: item.dateIso,
+      timeLabel: item.timeLabel,
+      status: input.autoPublish ? "published" : "pending_review",
+      createdByName: "AI ปฏิทินอัตโนมัติ (Instagram)",
+      sourceInstagramId: item.sourceInstagramId,
+      sourcePermalink: item.sourcePermalink,
+      createdAt: new Date().toISOString(),
+    };
+    state.events.push(created);
+    added.push(created);
+  }
+
+  if (added.length > 0) {
+    state.events.sort((a, b) => a.dateIso.localeCompare(b.dateIso));
+    appendAudit(state, {
+      actorName: input.actorName,
+      actorRole: input.actorRole,
+      action: "import",
+      entityType: "event",
+      entityId: "instagram_ai_sync",
+      summary: `AI อ่านโพสต์ Instagram และมาร์กลงปฏิทินเพิ่ม ${added.length} รายการ`,
+    });
+    writeState(state);
+  }
+
+  return { added, skipped };
 }
 
 export function exportPortalBackupLocal(actorRole: AdminRole):

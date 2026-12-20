@@ -43,42 +43,25 @@ export const SITE_IDENTITY: SiteIdentity = {
   ],
 };
 
-export const TIMELINE_STEPS: TimelineStep[] = [
-  {
-    id: "tl-1",
-    title: "ปิดรับสมัคร",
-    dateLabel: "6 มิถุนายน 2569",
-    icon: "calendar",
-  },
-  {
-    id: "tl-2",
-    title: "ประกาศรายชื่อ",
-    dateLabel: "7 มิถุนายน 2569",
-    icon: "clipboard",
-  },
-  {
-    id: "tl-3",
-    title: "สัมภาษณ์ผู้สมัคร",
-    dateLabel: "8 มิถุนายน 2569",
-    icon: "megaphone",
-  },
-];
+export const TIMELINE_STEPS: TimelineStep[] = [];
 
 export const INITIAL_SITE_SETTINGS: SiteSettings = {
   heroPillText: "รุ่นที่ 55 ปีการศึกษา 2569",
   heroTitle: "SSM KOR NOR 55",
   heroSubtitle:
     "ศูนย์กลางข่าวประกาศ ปฏิทินกิจกรรม โหวตลับออนไลน์ และบริการนักเรียนโรงเรียนสุรศักดิ์มนตรี",
-  heroPrimaryCtaLabel: "โหวตเสื้อกีฬาคณะสี",
-  heroPrimaryCtaHref: "/votes",
+  heroPrimaryCtaLabel: "ดูปฏิทินกิจกรรม",
+  heroPrimaryCtaHref: "/calendar",
   heroPortraitUrl: "/images/hero-blazers.webp",
   urgentBannerEnabled: false,
   urgentBannerText: "",
   urgentBannerHref: "/news",
-  timelineTitle: "กำหนดการ PRE KOR NOR รุ่นที่ 55",
-  timelineSteps: TIMELINE_STEPS,
+  timelineTitle: "",
+  timelineSteps: [],
   instagramFeedUrl: "",
   instagramPostLimit: 8,
+  instagramAutoCalendar: true,
+  instagramAutoPublishEvents: true,
 };
 
 export const SCHOOL_QUICK_LINKS: SchoolQuickLink[] = [
@@ -141,115 +124,11 @@ export const COUNCIL_PROJECTS: CouncilProject[] = [
 
 export const INITIAL_NEWS: NewsItem[] = [];
 
-export const INITIAL_EVENTS: EventItem[] = [
-  {
-    id: "ev-1",
-    title: "ปิดรับสมัคร PRE KOR NOR รุ่นที่ 55 รอบเพิ่มเติม",
-    description: "ปิดรับส่งไฟล์พอร์ตโฟลิโอออนไลน์เวลา 18:00 น.",
-    category: "รับสมัคร",
-    location: "ระบบออนไลน์",
-    dateIso: "2026-06-06",
-    timeLabel: "18:00",
-    status: "published",
-    createdByName: "ฝ่ายเลขานุการสภานักเรียน",
-    createdAt: "2026-05-25T09:00:00.000Z",
-  },
-  {
-    id: "ev-2",
-    title: "ประกาศรายชื่อผู้มีสิทธิ์สัมภาษณ์ PRE KOR NOR",
-    description: "ตรวจสอบรายชื่อและลำดับเวลาสัมภาษณ์ทางเว็บไซต์และหน้าห้องสภา",
-    category: "รับสมัคร",
-    location: "เว็บไซต์และหน้าห้องสภา",
-    dateIso: "2026-06-07",
-    timeLabel: "12:00",
-    status: "published",
-    createdByName: "ฝ่ายเลขานุการสภานักเรียน",
-    createdAt: "2026-05-25T09:00:00.000Z",
-  },
-  {
-    id: "ev-3",
-    title: "สัมภาษณ์ผู้สมัครคณะกรรมการสภานักเรียน",
-    description: "ผู้มีสิทธิ์สัมภาษณ์แต่งกายชุดนักเรียนเรียบร้อยและมารายงานตัวก่อนเวลา 15 นาที",
-    category: "สภา",
-    location: "ห้องสภานักเรียน",
-    dateIso: "2026-06-08",
-    timeLabel: "15:30",
-    status: "published",
-    createdByName: "ฝ่ายเลขานุการสภานักเรียน",
-    createdAt: "2026-05-25T09:00:00.000Z",
-  },
-  {
-    id: "ev-4",
-    title: "Friday Showcase การแสดงดนตรีนักเรียน",
-    description: "พื้นที่แสดงความสามารถทางดนตรีช่วงพักกลางวัน",
-    category: "กิจกรรม",
-    location: "โดมอเนกประสงค์",
-    dateIso: "2026-06-12",
-    timeLabel: "12:15",
-    status: "published",
-    createdByName: "ฝ่ายสันทนาการ",
-    createdAt: "2026-06-01T10:00:00.000Z",
-  },
-  {
-    id: "ev-5",
-    title: "ประชาพิจารณ์โดมและรับฟังข้อเสนอแนะนักเรียน",
-    description: "ร่างกำหนดการเวทีประชาพิจารณ์ รอประธานนักเรียนอนุมัติวันและเวลา",
-    category: "ประชาธิปไตย",
-    location: "โดมอเนกประสงค์",
-    dateIso: "2026-06-19",
-    timeLabel: "15:30",
-    status: "pending_review",
-    createdByName: "ฝ่ายยุทธศาสตร์และแผนงาน",
-    createdAt: "2026-06-10T09:00:00.000Z",
-  },
-];
+export const INITIAL_EVENTS: EventItem[] = [];
 
-export const INITIAL_POLLS: PollItem[] = [
-  {
-    id: "poll-shirt-2569",
-    slug: "sports-shirt-2569",
-    title: "โหวตแบบเสื้อกีฬาคณะสี 2569",
-    description:
-      "ร่วมลงคะแนนเลือกแบบเสื้อกีฬาประจำงานราชพฤกษ์เกมส์ ตรวจสอบสิทธิ์ด้วยเลขประจำตัวนักเรียน 5 หลักฝั่งเซิร์ฟเวอร์และบันทึกคะแนนแบบโหวตลับ",
-    startsAt: "2026-01-01T00:00:00.000Z",
-    endsAt: "2027-03-31T23:59:59.000Z",
-    requiresVerification: true,
-    isSecretBallot: true,
-    resultVisibility: "always",
-    status: "published",
-    options: [
-      {
-        id: "opt-classic",
-        label: "แบบ A คลาสสิก",
-        description: "คอปกแต่งแถบสีทอง ลายผ้าเรียบทางการ",
-        votes: 0,
-      },
-      {
-        id: "opt-sport",
-        label: "แบบ B สปอร์ต",
-        description: "คอวีลายกราฟิกประจำคณะสี ผ้าไมโครระบายอากาศ",
-        votes: 0,
-      },
-    ],
-    totalVotes: 0,
-  },
-];
+export const INITIAL_POLLS: PollItem[] = [];
 
-export const INITIAL_FEEDBACK: FeedbackTicket[] = [
-  {
-    id: "fb-seed-1",
-    ticketCode: "SSM1001",
-    category: "สถานที่และอุปกรณ์",
-    title: "เสนอเพิ่มจุดเติมน้ำดื่มบริเวณโดมอเนกประสงค์",
-    detail: "ช่วงพักกลางวันและหลังเลิกเรียนนักเรียนใช้งานลานโดมจำนวนมาก หากมีจุดบริการน้ำดื่มเพิ่มเติมจะสะดวกขึ้นมาก",
-    location: "โดมอเนกประสงค์",
-    isAnonymousPublic: true,
-    status: "in_progress",
-    councilReply: "ฝ่ายสวัสดิการและฝ่ายสถานที่รับเรื่องแล้ว อยู่ระหว่างสำรวจจุดติดตั้งเพื่อเสนอต่อกลุ่มบริหารงานทั่วไป",
-    createdAt: "2026-06-08T05:30:00.000Z",
-    updatedAt: "2026-06-09T09:00:00.000Z",
-  },
-];
+export const INITIAL_FEEDBACK: FeedbackTicket[] = [];
 
 export const INITIAL_BORROW_ITEMS: BorrowItem[] = [
   {
@@ -416,20 +295,7 @@ export const INITIAL_CAMPS: CampItem[] = [
   },
 ];
 
-export const INITIAL_PORTFOLIOS: PortfolioItem[] = [
-  {
-    id: "pf-1",
-    slug: "sample-engineering-portfolio",
-    ownerDisplayName: "คลังพอร์ตรุ่นพี่ (รอเปิดรับไฟล์จากรุ่นพี่ที่ยินยอม)",
-    graduationYearBe: 2568,
-    university: "พื้นที่สำหรับเพิ่มลิงก์พอร์ตผ่าน /admin",
-    faculty: "คณะวิศวกรรมศาสตร์และวิทยาศาสตร์",
-    admissionRound: "TCAS รอบ 1 Portfolio",
-    fileUrl: "/feedback",
-    consentConfirmed: true,
-    status: "published",
-  },
-];
+export const INITIAL_PORTFOLIOS: PortfolioItem[] = [];
 
 // Official org structure directly from โครงสร้าง สภานักเรียนโรงเรียนสุรศักดิ์มนตรี.pdf
 export const INITIAL_MEMBERS: MemberItem[] = [
@@ -470,15 +336,4 @@ export const INITIAL_MEMBERS: MemberItem[] = [
   { id: "m-c13", fullName: "พัชราภา ทรงกลด", position: "ฝ่ายยุทธศาสตร์", department: "ฝ่ายยุทธศาสตร์และแผนงาน", tier: "committee", sortOrder: 52, status: "published" },
 ];
 
-export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
-  {
-    id: "log-init-2",
-    actorName: "ฝ่ายยุทธศาสตร์และแผนงาน",
-    actorRole: "editor",
-    action: "submit",
-    entityType: "event",
-    entityId: "ev-5",
-    summary: "ส่งตรวจกิจกรรม: ประชาพิจารณ์โดมและรับฟังข้อเสนอแนะนักเรียน",
-    createdAt: "2026-06-10T09:00:00.000Z",
-  },
-];
+export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [];

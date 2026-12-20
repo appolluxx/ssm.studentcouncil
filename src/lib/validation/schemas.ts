@@ -223,6 +223,8 @@ export const adminSiteSettingsSchema = z.object({
     )
     .optional(),
   instagramPostLimit: z.coerce.number().int().min(4).max(12).optional(),
+  instagramAutoCalendar: z.boolean().optional(),
+  instagramAutoPublishEvents: z.boolean().optional(),
   timelineSteps: z
     .array(
       z.object({
