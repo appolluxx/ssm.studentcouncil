@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s | สภานักเรียนโรงเรียนสุรศักดิ์มนตรี",
   },
   description:
-    "ศูนย์กลางข่าวประกาศ ปฏิทินกิจกรรม ระบบโหวตลับ แจ้งปัญหา ยืมคืนอุปกรณ์ QR และบริการนักเรียนโรงเรียนสุรศักดิ์มนตรี รุ่นที่ 55 ปีการศึกษา 2569",
+    "ศูนย์กลางข่าวประกาศ ปฏิทินกิจกรรม คณะสีทั้ง 5 คณะ ระบบโหวตลับ แจ้งปัญหา และบริการนักเรียนโรงเรียนสุรศักดิ์มนตรี รุ่นที่ 55 ปีการศึกษา 2569",
   openGraph: {
     title: "สภานักเรียนโรงเรียนสุรศักดิ์มนตรี รุ่นที่ 55",
     description:
@@ -48,14 +48,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="th" className={`${anuphan.variable} ${geistMono.variable}`}>
-      <body className="min-h-screen flex flex-col bg-[#F5F7FA] text-[#0A0D16] font-sans antialiased">
+      <body className="min-h-screen flex flex-col bg-[#F8F9FC] text-[#0A0D16] font-sans antialiased">
         <a href="#main-content" className="skip-link">
           ข้ามไปยังเนื้อหาหลัก
         </a>
         <SiteHeader />
         <main
           id="main-content"
-          className="flex-1 w-full pb-24 md:pb-12"
+          className="flex-1 w-full pb-28"
         >
           {children}
         </main>

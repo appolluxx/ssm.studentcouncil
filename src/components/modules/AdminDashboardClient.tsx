@@ -13,7 +13,6 @@ import {
   type QueueFilter,
 } from "./admin/AdminQueueTab";
 import { AdminCreatorTab } from "./admin/AdminCreatorTab";
-import { AdminInventoryTab } from "./admin/AdminInventoryTab";
 import { AdminSettingsTab } from "./admin/AdminSettingsTab";
 import { AdminSystemTab } from "./admin/AdminSystemTab";
 import type {
@@ -25,7 +24,7 @@ import type {
 } from "@/types/portal";
 import type { WorkflowEntityType } from "@/lib/data/store";
 
-type AdminTab = "queue" | "create" | "feedback" | "inventory" | "settings" | "system";
+type AdminTab = "queue" | "create" | "feedback" | "settings" | "system";
 
 const ROLE_META: Record<AdminRole, { label: string; actorName: string }> = {
   editor: { label: "Editor ฝ่ายประชาสัมพันธ์", actorName: "ฝ่ายประชาสัมพันธ์ ก.น." },
@@ -48,7 +47,6 @@ export function AdminDashboardClient({
     "queue",
     "create",
     "feedback",
-    "inventory",
     "settings",
     "system",
   ];
@@ -310,99 +308,104 @@ export function AdminDashboardClient({
   }
 
   return (
-    <div className="max-w-[1120px] mx-auto px-4 md:px-6 py-8 space-y-6">
-      {/* Top Admin Header */}
-      <div className="no-print bg-white rounded-2xl border border-[#0A0D16]/8 p-5 md:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="flex items-center gap-3.5">
-          <img
-            src="/images/logo-council.png"
-            alt="ตราสภานักเรียน"
-            width={44}
-            height={44}
-            className="w-11 h-11 object-contain shrink-0"
-          />
-          <div>
-            <h1 className="text-[22px] md:text-[24px] font-semibold text-[#0A0D16] leading-tight">
-              ระบบจัดการหลังบ้านสภานักเรียน
-            </h1>
-            <p className="text-[13px] text-[#4B5565]">
-              จัดการข่าว ปฏิทิน โหวต ค่าย พอร์ต ทำเนียบ คลัง QR และตั้งค่าหน้าแรกครบจบโดยไม่ต้องเขียนโค้ด
-            </p>
+    <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-5 md:py-8 space-y-5 md:space-y-6">
+      {/* Top Admin Header + Live Counters Shell */}
+      <section
+        aria-label="ส่วนหัวระบบจัดการหลังบ้านสภานักเรียน"
+        className="no-print bg-white rounded-[24px] border border-[#0A0D16]/8 p-4 sm:p-6 space-y-4 sm:space-y-5"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <img
+              src="/images/logo-council.png"
+              alt="ตราสภานักเรียน"
+              width={44}
+              height={44}
+              className="w-11 h-11 object-contain shrink-0"
+            />
+            <div className="min-w-0">
+              <h1 className="text-[20px] sm:text-[24px] font-semibold text-[#0A0D16] leading-tight">
+                ระบบจัดการหลังบ้านสภานักเรียน
+              </h1>
+              <p className="text-[13px] sm:text-[14px] text-[#4B5565]">
+                จัดการข่าว ปฏิทิน โหวต ค่าย พอร์ต ทำเนียบ และตั้งค่าหน้าแรกครบจบโดยไม่ต้องเขียนโค้ด
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {!supabaseReady && (
+              <div className="flex items-center gap-2 max-w-full">
+                <label
+                  htmlFor="admin-role-switcher"
+                  className="text-[13px] font-medium text-[#4B5565] shrink-0"
+                >
+                  บทบาททดสอบ
+                </label>
+                <select
+                  id="admin-role-switcher"
+                  value={role}
+                  onChange={(e) => {
+                    setRole(e.target.value as AdminRole);
+                    setAlertBanner(null);
+                  }}
+                  className="h-10 px-3 rounded-xl bg-[#F8F9FC] border border-[#D8DEE9] text-[13px] font-semibold text-[#0A0D16] max-w-full"
+                >
+                  <option value="approver">{ROLE_META.approver.label}</option>
+                  <option value="editor">{ROLE_META.editor.label}</option>
+                  <option value="super_admin">{ROLE_META.super_admin.label}</option>
+                </select>
+              </div>
+            )}
+            <Link
+              href="/admin/login"
+              className="inline-flex items-center justify-center h-10 px-4 rounded-full bg-[#F8F9FC] border border-[#0A0D16]/8 hover:bg-[#E2E8FB] text-[13px] font-semibold text-[#273046] transition-colors shrink-0"
+            >
+              สลับบัญชีเข้าสู่ระบบ
+            </Link>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {!supabaseReady && (
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="admin-role-switcher"
-                className="text-[13px] font-medium text-[#4B5565]"
-              >
-                บทบาททดสอบ
-              </label>
-              <select
-                id="admin-role-switcher"
-                value={role}
-                onChange={(e) => {
-                  setRole(e.target.value as AdminRole);
-                  setAlertBanner(null);
-                }}
-                className="h-10 px-3 rounded-xl bg-[#F5F7FA] border border-[#D8DEE9] text-[13px] font-semibold text-[#0A0D16]"
-              >
-                <option value="approver">{ROLE_META.approver.label}</option>
-                <option value="editor">{ROLE_META.editor.label}</option>
-                <option value="super_admin">{ROLE_META.super_admin.label}</option>
-              </select>
-            </div>
-          )}
-          <Link
-            href="/admin/login"
-            className="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-white border border-[#D8DEE9] hover:bg-[#F5F7FA] text-[13px] font-medium text-[#273046]"
-          >
-            สลับบัญชีเข้าสู่ระบบ
-          </Link>
+        {/* Open Typographic Live Counters */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 pt-4 border-t border-[#0A0D16]/6">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/6 space-y-0.5">
+            <p className="text-[12px] sm:text-[13px] text-[#4B5565]">รออนุมัติในคิว</p>
+            <p className="font-mono text-[24px] sm:text-[28px] font-semibold text-[#946200] tabular-nums">
+              {liveStats.pendingCount}
+            </p>
+          </div>
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/6 space-y-0.5">
+            <p className="text-[12px] sm:text-[13px] text-[#4B5565]">ข่าวและปฏิทินที่เผยแพร่</p>
+            <p className="font-mono text-[24px] sm:text-[28px] font-semibold text-[#0B2499] tabular-nums">
+              {liveStats.publishedContentCount}
+            </p>
+          </div>
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/6 space-y-0.5">
+            <p className="text-[12px] sm:text-[13px] text-[#4B5565]">เรื่องร้องเรียน</p>
+            <p className="font-mono text-[24px] sm:text-[28px] font-semibold text-[#0A0D16] tabular-nums">
+              {liveStats.feedbackCount}
+            </p>
+          </div>
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/6 space-y-0.5">
+            <p className="text-[12px] sm:text-[13px] text-[#4B5565]">ทำเนียบ ก.น. รุ่นที่ 55</p>
+            <p className="font-mono text-[24px] sm:text-[28px] font-semibold text-[#0F633A] tabular-nums">
+              {liveStats.publishedMembersCount}
+            </p>
+          </div>
         </div>
-      </div>
-
-      {/* Open Typographic Live Counters */}
-      <div className="no-print grid grid-cols-2 md:grid-cols-4 gap-4 bg-white rounded-2xl border border-[#0A0D16]/8 px-6 py-5">
-        <div className="space-y-0.5">
-          <p className="text-[13px] text-[#4B5565]">รออนุมัติในคิว</p>
-          <p className="font-mono text-[28px] font-semibold text-[#946200] tabular-nums">
-            {liveStats.pendingCount}
-          </p>
-        </div>
-        <div className="space-y-0.5">
-          <p className="text-[13px] text-[#4B5565]">ข่าวและปฏิทินที่เผยแพร่</p>
-          <p className="font-mono text-[28px] font-semibold text-[#0B2499] tabular-nums">
-            {liveStats.publishedContentCount}
-          </p>
-        </div>
-        <div className="space-y-0.5">
-          <p className="text-[13px] text-[#4B5565]">เรื่องร้องเรียน</p>
-          <p className="font-mono text-[28px] font-semibold text-[#0A0D16] tabular-nums">
-            {liveStats.feedbackCount}
-          </p>
-        </div>
-        <div className="space-y-0.5">
-          <p className="text-[13px] text-[#4B5565]">ทำเนียบ ก.น. รุ่นที่ 55</p>
-          <p className="font-mono text-[28px] font-semibold text-[#0F633A] tabular-nums">
-            {liveStats.publishedMembersCount}
-          </p>
-        </div>
-      </div>
+      </section>
 
       {/* Feedback & Undo Toast Banner */}
       {alertBanner && (
         <div
           role={alertBanner.type === "error" ? "alert" : "status"}
-          className={`no-print p-4 rounded-2xl text-[14px] flex flex-wrap items-center justify-between gap-3 ${
+          className={`no-print p-4 rounded-[24px] text-[14px] flex flex-wrap items-center justify-between gap-3 ${
             alertBanner.type === "error"
               ? "bg-[#FDECEC] border border-[#E11D2E]/25 text-[#B51220]"
               : "bg-[#E6F6EE] border border-[#0F633A]/20 text-[#0F633A]"
           }`}
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
             {alertBanner.type === "error" ? (
               <WarningCircle size={20} className="shrink-0 mt-0.5" aria-hidden="true" />
             ) : (
@@ -424,7 +427,7 @@ export function AdminDashboardClient({
                   false
                 )
               }
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white text-[#0A0D16] border border-[#0F633A]/25 text-[13px] font-semibold hover:bg-[#F5F7FA] cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white text-[#0A0D16] border border-[#0F633A]/25 text-[13px] font-semibold hover:bg-[#F8F9FC] transition-colors cursor-pointer shrink-0"
             >
               <ArrowCounterClockwise size={15} aria-hidden="true" />
               <span>เลิกทำ</span>
@@ -433,18 +436,17 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* Main 6 Workspace Tabs (2x3 clean grid on mobile, inline flex on desktop) */}
+      {/* Main 5 Workspace Tabs — Single-Row Scrollable on Mobile (Zero Horizontal Page Overflow) */}
       <div
         role="tablist"
         aria-label="หมวดงานระบบหลังบ้าน"
-        className="no-print grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2"
+        className="no-print flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap"
       >
         {(
           [
             { id: "queue", label: `คิวอนุมัติ (${liveStats.pendingCount})` },
             { id: "create", label: "สร้างเนื้อหาใหม่" },
             { id: "feedback", label: `เรื่องร้องเรียน (${data.feedback.length})` },
-            { id: "inventory", label: `คลัง QR (${data.borrowItems.length})` },
             { id: "settings", label: "ตั้งค่าและแผนที่" },
             { id: "system", label: "นักเรียนและระบบ" },
           ] as const
@@ -457,10 +459,10 @@ export function AdminDashboardClient({
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`h-11 px-4 rounded-xl text-[14px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              className={`h-10 sm:h-11 px-4 rounded-full text-[13px] sm:text-[14px] font-medium whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                 active
                   ? "bg-[#0B2499] text-white font-semibold"
-                  : "bg-white border border-[#D8DEE9] text-[#273046] hover:bg-[#F5F7FA]"
+                  : "bg-white border border-[#0A0D16]/10 text-[#273046] hover:bg-[#F8F9FC]"
               }`}
             >
               {tab.label}
@@ -504,112 +506,105 @@ export function AdminDashboardClient({
       {/* TAB 3: FEEDBACK TICKETS */}
       {activeTab === "feedback" && (
         <section className="space-y-4">
-          {data.feedback.map((ticket) => (
-            <div
-              key={ticket.id}
-              className="bg-white rounded-2xl border border-[#0A0D16]/8 p-5 md:p-6 space-y-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-[14px] font-semibold text-[#0B2499] tabular-nums">
-                    {ticket.ticketCode}
-                  </span>
-                  <span className="text-[12px] px-2.5 py-0.5 rounded-md bg-[#F5F7FA] text-[#273046] font-medium">
-                    {ticket.category}
-                  </span>
-                </div>
-                <select
-                  aria-label={`สถานะเรื่อง ${ticket.ticketCode}`}
-                  value={ticketStatuses[ticket.id] || ticket.status}
-                  onChange={(e) =>
-                    setTicketStatuses((prev) => ({
-                      ...prev,
-                      [ticket.id]: e.target.value as TicketStatus,
-                    }))
-                  }
-                  className="h-9 px-3 rounded-xl bg-[#F5F7FA] border border-[#D8DEE9] text-[13px] font-semibold text-[#0A0D16]"
-                >
-                  <option value="new">รับเรื่องใหม่</option>
-                  <option value="in_progress">กำลังดำเนินการ</option>
-                  <option value="resolved">ดำเนินการแล้วเสร็จ</option>
-                  <option value="closed">ปิดเรื่องแล้ว</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <h3 className="text-[16px] font-semibold text-[#0A0D16]">
-                  {ticket.title}
-                </h3>
-                <p className="text-[14px] text-[#4B5565] leading-relaxed">
-                  {ticket.detail}
-                </p>
-                {ticket.location && (
-                  <p className="text-[12px] text-[#667085]">
-                    สถานที่ {ticket.location}
-                  </p>
-                )}
-                {ticket.attachmentUrl && (
-                  <img
-                    src={ticket.attachmentUrl}
-                    alt={`ภาพประกอบ ${ticket.ticketCode}`}
-                    className="w-40 h-28 object-cover rounded-xl border border-[#0A0D16]/10 mt-2"
-                  />
-                )}
-              </div>
-
-              <div className="space-y-2 pt-2 border-t border-[#0A0D16]/8">
-                <label
-                  htmlFor={`reply-${ticket.id}`}
-                  className="block text-[13px] font-semibold text-[#0A0D16]"
-                >
-                  คำตอบจากสภานักเรียน (นักเรียนตรวจดูได้ด้วยรหัส {ticket.ticketCode})
-                </label>
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <input
-                    id={`reply-${ticket.id}`}
-                    type="text"
-                    value={ticketReplies[ticket.id] ?? ""}
+          {data.feedback.length === 0 ? (
+            <div className="bg-white rounded-[24px] border border-[#0A0D16]/8 p-8 sm:p-10 text-center">
+              <p className="text-[16px] font-semibold text-[#0A0D16]">
+                ยังไม่มีเรื่องร้องเรียนหรือข้อเสนอแนะในระบบ
+              </p>
+            </div>
+          ) : (
+            data.feedback.map((ticket) => (
+              <div
+                key={ticket.id}
+                className="bg-white rounded-[24px] border border-[#0A0D16]/8 p-4 sm:p-6 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[14px] font-semibold text-[#0B2499] tabular-nums">
+                      {ticket.ticketCode}
+                    </span>
+                    <span className="text-[12px] px-3 py-0.5 rounded-full bg-[#F8F9FC] border border-[#0A0D16]/6 text-[#273046] font-medium">
+                      {ticket.category}
+                    </span>
+                  </div>
+                  <select
+                    aria-label={`สถานะเรื่อง ${ticket.ticketCode}`}
+                    value={ticketStatuses[ticket.id] || ticket.status}
                     onChange={(e) =>
-                      setTicketReplies((prev) => ({
+                      setTicketStatuses((prev) => ({
                         ...prev,
-                        [ticket.id]: e.target.value,
+                        [ticket.id]: e.target.value as TicketStatus,
                       }))
                     }
-                    placeholder="กรอกความคืบหน้าหรือผลการประสานงาน"
-                    className="flex-1 h-10 px-3.5 rounded-xl bg-white border border-[#D8DEE9] text-[14px]"
-                  />
-                  <button
-                    type="button"
-                    disabled={busyId === `fb:${ticket.id}`}
-                    onClick={() => handleUpdateFeedback(ticket)}
-                    className="h-10 px-4 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-50 text-white text-[13px] font-semibold shrink-0 cursor-pointer"
+                    className="h-9 px-3 rounded-xl bg-[#F8F9FC] border border-[#D8DEE9] text-[13px] font-semibold text-[#0A0D16]"
                   >
-                    บันทึกคำตอบและสถานะ
-                  </button>
+                    <option value="new">รับเรื่องใหม่</option>
+                    <option value="in_progress">กำลังดำเนินการ</option>
+                    <option value="resolved">ดำเนินการแล้วเสร็จ</option>
+                    <option value="closed">ปิดเรื่องแล้ว</option>
+                  </select>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/6 space-y-1.5">
+                  <h3 className="text-[16px] font-semibold text-[#0A0D16]">
+                    {ticket.title}
+                  </h3>
+                  <p className="text-[14px] text-[#4B5565] leading-relaxed">
+                    {ticket.detail}
+                  </p>
+                  {ticket.location && (
+                    <p className="text-[12px] text-[#667085]">
+                      สถานที่ {ticket.location}
+                    </p>
+                  )}
+                  {ticket.attachmentUrl && (
+                    <img
+                      src={ticket.attachmentUrl}
+                      alt={`ภาพประกอบ ${ticket.ticketCode}`}
+                      className="w-40 h-28 object-cover rounded-2xl border border-[#0A0D16]/10 mt-2"
+                    />
+                  )}
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-[#0A0D16]/8">
+                  <label
+                    htmlFor={`reply-${ticket.id}`}
+                    className="block text-[13px] font-semibold text-[#0A0D16]"
+                  >
+                    คำตอบจากสภานักเรียน (นักเรียนตรวจดูได้ด้วยรหัส{" "}
+                    <span className="font-mono tabular-nums">{ticket.ticketCode}</span>)
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <input
+                      id={`reply-${ticket.id}`}
+                      type="text"
+                      value={ticketReplies[ticket.id] ?? ""}
+                      onChange={(e) =>
+                        setTicketReplies((prev) => ({
+                          ...prev,
+                          [ticket.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="กรอกความคืบหน้าหรือผลการประสานงาน"
+                      className="flex-1 h-10 px-3.5 rounded-xl bg-white border border-[#D8DEE9] text-[14px]"
+                    />
+                    <button
+                      type="button"
+                      disabled={busyId === `fb:${ticket.id}`}
+                      onClick={() => handleUpdateFeedback(ticket)}
+                      className="h-10 px-5 rounded-full bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-50 text-white text-[13px] font-semibold shrink-0 transition-colors cursor-pointer"
+                    >
+                      บันทึกคำตอบและสถานะ
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </section>
       )}
 
-      {/* TAB 4: QR BORROW INVENTORY & PRINTABLE STICKERS */}
-      {activeTab === "inventory" && (
-        <AdminInventoryTab
-          items={data.borrowItems}
-          transactions={data.borrowTransactions}
-          role={role}
-          actorName={actorName}
-          onChanged={async (msg) => {
-            await refreshSnapshot();
-            setAlertBanner({ type: "ok", text: msg });
-            setUndoAction(null);
-          }}
-          onError={(msg) => setAlertBanner({ type: "error", text: msg })}
-        />
-      )}
-
-      {/* TAB 5: HERO, URGENT BANNER & CAMPUS MAP ROOMS */}
+      {/* TAB 4: HERO, URGENT BANNER & CAMPUS MAP ROOMS */}
       {activeTab === "settings" && (
         <AdminSettingsTab
           settings={data.settings}

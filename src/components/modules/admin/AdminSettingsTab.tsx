@@ -434,6 +434,9 @@ export function AdminSettingsTab({
             />
             <span>มาร์กลงปฏิทินสาธารณะทันที (หากไม่ติ๊ก จะส่งเข้าคิวรออนุมัติก่อนเผยแพร่)</span>
           </label>
+          <p className="pl-6 text-[12px] leading-relaxed text-[#697386]">
+            เมื่อกำหนด GEMINI_API_KEY แคปชันและภาพจากฟีดจะถูกส่งไปให้ Google Gemini อ่าน หากไม่กำหนด ระบบจะอ่านแคปชันในตัวและไม่อ่านข้อความบนภาพ
+          </p>
         </div>
 
         {igAiResult && (

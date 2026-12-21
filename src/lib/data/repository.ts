@@ -1594,7 +1594,7 @@ export async function runInstagramCalendarAiSync(options?: {
 }): Promise<{
   ok: boolean;
   ran: boolean;
-  engine?: "gemini-ai" | "thai-nlp";
+  engine?: "groq-ai" | "gemini-ai" | "thai-nlp";
   scannedPosts: number;
   extractedCount: number;
   addedCount: number;

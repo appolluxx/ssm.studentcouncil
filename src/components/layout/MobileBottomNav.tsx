@@ -8,12 +8,14 @@ export function MobileBottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav
-      aria-label="แถบนำทางมือถือ"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#0A0D16]/10"
+    <div
+      className="no-print fixed bottom-4 inset-x-0 z-40 flex justify-center px-3 pointer-events-none"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      <div className="grid grid-cols-4 h-16 max-w-md mx-auto px-2">
+      <nav
+        aria-label="แถบนำทางหลัก"
+        className="pointer-events-auto inline-flex items-center gap-1 bg-white/95 backdrop-blur-md border border-[#0A0D16]/10 shadow-[0_10px_30px_rgba(10,13,22,0.10)] rounded-full p-1.5"
+      >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = isNavActive(pathname, item.href);
@@ -22,14 +24,14 @@ export function MobileBottomNav() {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl my-1 text-[12px] transition-colors duration-200 ${
+              className={`inline-flex items-center justify-center gap-2 h-11 px-4 sm:px-5 rounded-full text-[13px] sm:text-[14px] transition-colors duration-200 whitespace-nowrap ${
                 active
-                  ? "text-[#0B2499] font-semibold bg-[#E2E8FB]/70"
-                  : "text-[#4B5565] font-medium hover:text-[#0A0D16]"
+                  ? "bg-[#0B2499] text-white font-semibold"
+                  : "text-[#4B5565] font-medium hover:bg-[#F3F5F9] hover:text-[#0A0D16]"
               }`}
             >
               <Icon
-                size={20}
+                size={18}
                 weight={active ? "fill" : "regular"}
                 aria-hidden="true"
               />
@@ -37,7 +39,7 @@ export function MobileBottomNav() {
             </Link>
           );
         })}
-      </div>
-    </nav>
+      </nav>
+    </div>
   );
 }

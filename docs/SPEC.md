@@ -1,41 +1,40 @@
-# สเปกและสถาปัตยกรรมระบบ — เว็บสภานักเรียนโรงเรียนสุรศักดิ์มนตรี (SSM Student Council)
+# สเปกและสถาปัตยกรรมระบบ — เว็บสภานักเรียนโรงเรียนสุรศักดิ์มนตรี (SSM Student Council รุ่นที่ 55)
 
-> เอกสารฉบับนี้เป็นพิมพ์เขียวหลัก (Single Source of Truth) ก่อนเริ่มเขียนโค้ด เพื่อให้ทีมสภา, ประธานนักเรียน, ครูที่ปรึกษา และรุ่นน้องที่จะมารับช่วงต่อเห็นภาพเดียวกันทั้งหมด  
-> ระบบดีไซน์, Tokens, Typography ไทย และสเปกคอมโพเนนต์ทั้งหมดดูที่ [DESIGN.md](../DESIGN.md)
+> เอกสารฉบับนี้เป็นพิมพ์เขียวหลักของระบบจริงในปัจจุบัน (Single Source of Truth) เพื่อให้ทีมสภา, ประธานนักเรียน, ครูที่ปรึกษา และรุ่นน้องที่จะมารับช่วงต่อเห็นภาพสถาปัตยกรรม ฟีเจอร์ เส้นทาง และความปลอดภัยตรงกันทั้งหมด  
+> รายละเอียดคู่มือผู้ดูแลหลังบ้านดูที่ [ADMIN_GUIDE.md](./ADMIN_GUIDE.md) และขั้นตอนการติดตั้งดูที่ [SETUP.md](./SETUP.md)
 
 ---
 
 ## 1. เป้าหมายและหลักการออกแบบ
 
-1. **ศูนย์รวมบริการนักเรียน (Student Hub)** — ไม่ใช่เว็บโรงเรียนย่อส่วน แต่เป็นหน้ากลางที่เปิดบนมือถือแล้วใช้งานได้เร็ว รวมของที่นักเรียนใช้บ่อยไว้ที่เดียว และ**เชื่อมลิงก์ไปยังระบบเดิมของโรงเรียน**แทนการสร้างซ้ำ
-2. **ไม่ต้องเขียนโค้ดก็ดูแลได้ (No-Code Admin)** — ทีมสภาเพิ่ม ลบ แก้ไขข่าว กิจกรรม เมนูลัด ทำเนียบ ค่าย พอร์ต และอุปกรณ์ยืม–คืนได้เองผ่านหน้า `/admin`
-3. **มีขั้นตอนตรวจสอบก่อนเผยแพร่ (Approval Workflow)** — ทีมงานร่างเนื้อหา (`draft`) → ส่งตรวจ (`pending_review`) → ประธาน/ครูที่ปรึกษากดอนุมัติ (`published`) หรือส่งกลับแก้ไข (`rejected`)
-4. **ยืนยันตัวตนจากฐานข้อมูลนักเรียน + จำกัดสิทธิ์ต่อคน** — ตรวจสอบฝั่ง Server จากตาราง `students` ก่อนส่งข้อมูล และบังคับสิทธิ์ `1 คน / 1 ครั้ง` (ปรับตั้งค่าได้ตามกิจกรรม)
-5. **ฟรี 0 บาท และไม่เพิ่มภาระเซิร์ฟเวอร์โรงเรียน** — โฮสต์ภายนอกทั้งหมด โรงเรียนช่วยแค่ชี้ Subdomain DNS ในอนาคต
-6. **Layout-first** — วางโครงสร้างและการใช้งานให้ชัดก่อน ยังไม่ล็อกโทนสีหรือกราฟิก (หลีกเลี่ยงหน้าตาเก่า ราชการจ๋า หรือดูเป็นเทมเพลต AI ที่ใช้งานยาก)
-7. **ส่งต่อรุ่นได้จริง (Handover-ready)** — แยกข้อมูลตามปีการศึกษา (`academic_years`) และเก็บโค้ดใน GitHub กลาง
+1. **ศูนย์รวมบริการนักเรียน (Education Hub Student Dashboard)** — หน้าแรกออกแบบให้เปิดบนมือถือและเดสก์ท็อปได้เร็ว สะอาดตา รวมข้อมูลที่นักเรียนใช้ทุกวัน (5 คณะสี, ปฏิทินกำหนดการ, ฟีดประกาศจาก IG, บริการสภา, ลิงก์ระบบเดิมของโรงเรียน) ไว้ในหน้าเดียว และ**เชื่อมลิงก์ไปยังระบบเดิมของโรงเรียน**แทนการสร้างซ้ำ
+2. **ไม่ต้องเขียนโค้ดก็ดูแลได้ (5-Tab No-Code Admin)** — ทีมสภาสร้าง แก้ไข อนุมัติข่าว ปฏิทิน โหวต ค่าย พอร์ตรุ่นพี่ ทำเนียบ ก.น. ตอบเรื่องร้องเรียน เชื่อม IG + Groq AI และจัดการห้องในแผนที่อาคารได้เองผ่านหน้า `/admin`
+3. **มีขั้นตอนตรวจสอบก่อนเผยแพร่ (Approval Workflow)** — ทีมงานร่างเนื้อหา (`draft`) → ส่งตรวจ (`pending_review`) → ประธานนักเรียน/ครูที่ปรึกษากดอนุมัติ (`published`) หรือส่งกลับแก้ไข (`rejected`) โดยรองรับปุ่ม **เลิกทำ (Undo)** และครอบคลุมถึงพอร์ตรุ่นพี่ที่ส่งจากหน้าสาธารณะ (`/portfolios`) และกำหนดการจาก AI
+4. **AI สกัดกำหนดการจาก Instagram ลงปฏิทินอัตโนมัติ** — ดึงโพสต์ล่าสุดจาก `@ssm.studentcouncil` ผ่าน Behold.so JSON Feed แล้วใช้ **Groq AI (`openai/gpt-oss-120b`)** (พร้อมตัวสำรอง `GEMINI_API_KEY` และตัวอ่านภาษาไทยในตัว `thai-nlp`) สกัดวันสอบ วันหยุด และกำหนดการกิจกรรมลงปฏิทิน `/calendar`
+5. **ยืนยันตัวตนฝั่งเซิร์ฟเวอร์ + โหวตลับ 1 คน 1 สิทธิ์ (PDPA Strict)** — ตรวจรหัสนักเรียนฝั่งเซิร์ฟเวอร์เท่านั้น ไม่ส่งฐานข้อมูลนักเรียนไปที่เบราว์เซอร์ และแยกตารางผู้ลงคะแนนออกจากบัตรลงคะแนน
+6. **ฟรี 0 บาท และไม่เพิ่มภาระเซิร์ฟเวอร์โรงเรียน** — โฮสต์บน Vercel Hobby Free Tier + Supabase Free Tier โรงเรียนเพียงชี้ Subdomain DNS (`council.surasak.ac.th`) เมื่อพร้อมใช้งานจริง
+7. **ส่งต่อรุ่นได้จริง (Handover-ready)** — รองรับ Local Preview Mode, ส่งออกไฟล์สำรอง `.json` (ตัดข้อมูลส่วนบุคคลออกอัตโนมัติ), แยกปีการศึกษา (`academic_years`) และเก็บโค้ด + Migrations บน GitHub
 
 ---
 
-## 2. Stack และการ Deploy (ยืนยันแล้ว)
+## 2. Stack และการ Deploy
 
 | ชั้นระบบ | เครื่องมือ | บทบาท | ค่าใช้จ่าย |
 | :--- | :--- | :--- | :--- |
-| **Framework** | `Next.js` (App Router) + `TypeScript` | หน้าเว็บสาธารณะ, หน้า `/admin`, และ API / Server Actions ในโปรเจกต์เดียว | ฟรี |
-| **Styling** | `Tailwind CSS` | จัด Layout แบบ Mobile-first แยก Token สี/ฟอนต์ไว้ปรับธีมภายหลังได้ | ฟรี |
-| **Database** | `Supabase` (PostgreSQL) | เก็บเนื้อหา, ระบบอนุมัติ, รายชื่อนักเรียน, โหวต, ยืม–คืน, Audit Log | Free Tier |
-| **Auth** | `Supabase Auth` | ล็อกอินสำหรับทีมสภา / ประธาน / ครูที่ปรึกษา (หน้า `/admin`) | Free Tier |
-| **Storage** | `Supabase Storage` | เก็บรูปโปสเตอร์, รูปสภา, แผนที่ตึก, รูปอุปกรณ์, ไฟล์/ปกพอร์ตรุ่นพี่ | Free Tier |
-| **Hosting** | `Vercel` | Deploy อัตโนมัติจาก GitHub + รัน Server Actions/API Routes | Hobby Free |
-| **Repository** | GitHub: `https://github.com/appolluxx/ssm.studentcouncil.git` | เก็บโค้ดและ Migration *(แนะนำให้ย้ายเข้า GitHub Organization ของสภาเมื่อส่งต่อรุ่น)* | ฟรี |
-| **Domain** | เริ่มที่ `*.vercel.app` | อนาคตขอฝ่ายไอทีโรงเรียนชี้ `CNAME` จาก `council.surasak.ac.th` มาที่ Vercel | ฟรี |
+| **Framework** | `Next.js 15` (App Router) + `React 19` + `TypeScript` | หน้าเว็บสาธารณะ, ระบบหลังบ้าน `/admin` และ API Routes ในโปรเจกต์เดียว | ฟรี |
+| **Styling & UI** | `Tailwind CSS v4` + `@phosphor-icons/react` | Education Hub + Clean Mobile App (`#0B2499` Royal Blue, `#F5C400` Varsity Gold, Anuphan + Geist Mono) | ฟรี |
+| **Database** | `Supabase` (PostgreSQL + RLS) | เก็บเนื้อหา, คิวอนุมัติ, รายชื่อนักเรียน (Private), โหวตลับ, เรื่องร้องเรียน, แผนที่, Audit Log (มี Local Preview `.data/local-store.json` สำรองตอนพัฒนา) | Free Tier |
+| **Auth** | `Supabase Auth` + HMAC-SHA256 Session | ล็อกอินสำหรับทีมสภา/ครูที่ปรึกษา (`/admin/login`) + Cookie ยืนยันตัวตนนักเรียนฝั่งเซิร์ฟเวอร์ | Free Tier |
+| **Storage** | `Supabase Storage` | เก็บรูปโปสเตอร์ WebP, ไฟล์ PDF พอร์ตรุ่นพี่ และภาพแนบเรื่องร้องเรียน (Private) | Free Tier |
+| **Instagram & AI** | `Behold.so` JSON Feed + **Groq AI (`openai/gpt-oss-120b`)** | ซิงก์โพสต์ `@ssm.studentcouncil` และสกัดกำหนดการภาษาไทยลง `/calendar` อัตโนมัติ (มี `GEMINI_API_KEY` และ Built-in `thai-nlp` fallback) | Free Tier |
+| **Testing** | `Vitest` | ทดสอบอัตโนมัติทั้ง Auth, Secret Ballot, Feedback, RBAC, `.ics`, Groq AI + Fallback, 31 Member Photos, Portfolio Queue | ฟรี |
+| **Hosting** | `Vercel` + GitHub Actions Keepalive | Deploy อัตโนมัติจาก GitHub + Ping `/api/health` ทุก 3 วันกัน Supabase Free Tier พัก | Hobby Free |
 
-### ลิงก์ระบบโรงเรียนเดิมที่จะดึงมารวม (ไม่ต้องสร้างใหม่)
+### ลิงก์ระบบโรงเรียนเดิมที่เชื่อมต่อไว้ (ไม่สร้างซ้ำ)
 - เว็บไซต์โรงเรียนหลัก: `https://www.surasak.ac.th/`
 - ตรวจสอบผลการเรียน: `https://ssm.vseries.app`
 - เลือกชุมนุม: `https://app.surasak.ac.th/student_course_regis`
 - ชำระค่าบำรุงการศึกษา: `https://app.surasak.ac.th/billing`
-- รายชื่อคณะกรรมการนักเรียน (อ้างอิง): `https://www.surasak.ac.th/students-committee`
 
 ---
 
@@ -44,26 +43,31 @@
 ```mermaid
 flowchart TB
     subgraph Users["ผู้ใช้งาน"]
-        S["นักเรียน / บุคคลทั่วไป"]
+        S["นักเรียน / รุ่นพี่ / บุคคลทั่วไป"]
         C["ทีมสภา (Editor)"]
         AP["ประธาน / ครูที่ปรึกษา (Approver)"]
         SA["ผู้ดูแลระบบ (Super Admin)"]
     end
 
-    subgraph Vercel["Vercel (Next.js App Router)"]
-        PUB["(public) Pages<br/>SSR / ISR โหลดเร็ว"]
-        ADM["/admin Pages<br/>No-Code CMS & Approval Queue"]
-        API["Server Actions / API Routes<br/>(Verify Student, Vote, Borrow, Upload)"]
+    subgraph Vercel["Vercel (Next.js 15 App Router)"]
+        PUB["Public Pages (/, /calendar, /houses, /about, /members, /portfolios, /feedback, /map, /camps, /votes)"]
+        ADM["5-Tab No-Code Admin (/admin)"]
+        API["API Routes (Verify Student, Secret Ballot, Portfolio PDF Submit, Feedback, IG-to-Calendar AI)"]
+    end
+
+    subgraph External["บริการภายนอกเสริม"]
+        IG["Behold.so JSON Feed (@ssm.studentcouncil)"]
+        AI["Groq AI (openai/gpt-oss-120b) / Thai NLP Fallback"]
+        EXT["ระบบเดิมโรงเรียน (เช็กเกรด, เลือกชุมนุม, ค่าเทอม)"]
     end
 
     subgraph Supabase["Supabase (Free Tier)"]
-        PG[("PostgreSQL + RLS")]
+        PG[("PostgreSQL + RLS + RPC")]
         AUTH["Supabase Auth (Admin/Staff)"]
-        ST["Supabase Storage (WebP Images / PDF)"]
+        ST["Supabase Storage (WebP / PDF / Private Attachments)"]
     end
 
-    EXT["ระบบเดิมโรงเรียน<br/>(เช็กเกรด, เลือกชุมนุม, ค่าเทอม)"]
-    GH["GitHub Repo + Actions Ping"]
+    GH["GitHub Repo + Actions Keepalive"]
 
     S --> PUB
     S --> API
@@ -74,291 +78,178 @@ flowchart TB
     PUB --> PG
     API -->|"Service Role (Server-only)"| PG
     API --> ST
-    GH -.->|"Auto Deploy / Health Ping"| Vercel
+    API --> IG
+    API --> AI
+    GH -.->|"Auto Deploy / Keepalive Ping"| Vercel
 ```
 
 ---
 
-## 4. โครงสร้างหน้าเว็บ (Sitemap)
+## 4. โครงสร้างหน้าเว็บและ API (Sitemap)
 
 ### 4.1 ฝั่งสาธารณะ (Public Site)
-| Path | หน้า | การเข้าถึง | หมายเหตุ |
+
+| Path | หน้า | การเข้าถึง | รายละเอียดฟีเจอร์ปัจจุบัน |
 | :--- | :--- | :--- | :--- |
-| `/` | หน้าแรก (Student Hub) | ทุกคน | Hero + กล่องเมนูลัด + ข่าวล่าสุด + ปฏิทิน/กิจกรรมใกล้ถึง + ปุ่มแจ้งปัญหา |
-| `/news` | ข่าวและประกาศทั้งหมด | ทุกคน | กรองตามหมวดหมู่ / ค้นหาได้ |
-| `/news/[slug]` | รายละเอียดข่าว/โปสเตอร์ | ทุกคน | แชร์ลิงก์/OpenGraph ลง IG/LINE ได้สวย |
-| `/calendar` | ปฏิทินกิจกรรมนักเรียน | ทุกคน | สลับมุมมองเดือน / รายการ, กรองหมวดหมู่ |
-| `/links` | ศูนย์รวมลิงก์โรงเรียน | ทุกคน | เช็กเกรด, เลือกชุมนุม, ค่าเทอม, เว็บโรงเรียน, โซเชียลสภา |
-| `/feedback` | แจ้งปัญหา / เสนอแนะ | ทุกคน (เลือกบังคับยืนยันตัวตนได้) | แนบรูปได้, เลือกส่งแบบไม่แสดงชื่อต่อสาธารณะได้, เช็กสถานะผ่าน Ticket Code |
-| `/members` | ทำเนียบสภานักเรียน | ทุกคน | กรองตามปีการศึกษา / ฝ่ายงาน |
-| `/map` | แผนที่ตึกและห้อง | ทุกคน | ค้นหาชื่อตึก/ห้อง/จุดบริการ + ปักหมุดบนแผนที่ภาพ |
-| `/votes` | รายการโหวตกิจกรรม | ทุกคน (ตอนกดโหวตต้องยืนยันตัวตน) | ดูสถานะ เปิด/ปิด, จำกัด 1 คน / 1 สิทธิ์ |
-| `/votes/[slug]` | หน้าลงคะแนน / ผลโหวต | ยืนยันตัวตนนักเรียนก่อนโหวต | ซ่อน/แสดงผลตามเวลาที่แอดมินตั้งไว้ |
-| `/portfolios` | คลังพอร์ตรุ่นพี่ | ทุกคน | กรองตามคณะ/มหาวิทยาลัย/รอบ/ปีการศึกษา (ลิงก์หรือ PDF) |
-| `/camps` | รวมข่าวค่าย/กิจกรรมนอกโรงเรียน | ทุกคน | แท็กสายการเรียน, วันปิดรับสมัคร, ลิงก์สมัคร |
-| `/borrow` | ระบบยืม–คืนของด้วย QR | ยืนยันตัวตนนักเรียน | สแกน QR ของร่ม/อุปกรณ์กีฬา, เช็กจำนวนคงเหลือ, ประวัติการยืมของตัวเอง |
-| `/privacy` | นโยบายความเป็นส่วนตัว (PDPA) | ทุกคน | ชี้แจงข้อมูลที่เก็บ ระยะเวลาเก็บ และช่องทางขอลบข้อมูล |
+| `/` | หน้าแรก (Education Hub Student Dashboard) | ทุกคน | Hero + ประกาศด่วน + การ์ด 5 คณะสี + กำหนดการใกล้ถึง + ฟีด IG/ข่าวล่าสุด + เมนูบริการสภา + ลิงก์โรงเรียน + วิสัยทัศน์/พันธกิจ + CTA แจ้งปัญหา |
+| `/calendar` | ปฏิทินกิจกรรมนักเรียน | ทุกคน | สลับมุมมอง **เดือน / สัปดาห์ / รายการ (Month / Week / List)**, กรองหมวดหมู่, ดาวน์โหลดปฏิทิน `.ics` (`/api/calendar/ics`) และรับกำหนดการอัตโนมัติจาก IG ผ่าน **Groq AI (`openai/gpt-oss-120b`)** |
+| `/houses` | 5 คณะสีและค้นหาห้องเรียน | ทุกคน | ข้อมูลครบ 5 คณะสี (สุรสีห์ สีม่วง, รพีพัฒน์ สีชมพู, ศักดิ์ธำรง สีเขียว, มนภักดี สีแสด, ตรีจงรักษ์ สีฟ้า) พร้อมระบบค้นหาห้องเรียน ม.1–ม.6 แบบทันที, ประธานคณะสี, ครูหัวหน้าคณะ และลิงก์ IG |
+| `/about` | ข้อมูลสภานักเรียน | ทุกคน | ประวัติความเป็นมาสภานักเรียน, บทบาทหน้าที่ 6 ประการของ ก.น., ทำเนียบคณะผู้บริหารและครูที่ปรึกษาพร้อมภาพจริง, ธรรมนูญสภานักเรียน (ฉบับปรับปรุง 2568) และช่องทางติดต่อทางการ |
+| `/members` | ทำเนียบสภานักเรียน รุ่นที่ 55 | ทุกคน | รายชื่อครบ **31 คนพร้อมภาพจริง** (`/images/members/*.webp`) แยกกลุ่มผู้บริหาร/ครูที่ปรึกษา, ผู้บริหารสภา, เลขานุการ, ประธานฝ่าย และกรรมการฝ่าย พร้อมค้นหา/กรองฝ่าย |
+| `/news` | ข่าวและประกาศทั้งหมด | ทุกคน | รวมข่าวจากหลังบ้านสภาและฟีดภาพ/แคปชันอัตโนมัติจาก Instagram `@ssm.studentcouncil` |
+| `/news/[slug]` | รายละเอียดข่าวและโปสเตอร์ | ทุกคน | แสดงรายละเอียดฉบับเต็ม วัน/เวลา/สถานที่ และปุ่มแชร์ลิงก์ |
+| `/portfolios` | คลังพอร์ตรุ่นพี่ | ทุกคน | ค้นหา/กรองพอร์ตตามคณะ มหาวิทยาลัย รอบ TCAS ปีการศึกษา และมีฟอร์มให้รุ่นพี่**ส่งไฟล์ PDF (สูงสุด 15 MB) หรือลิงก์พอร์ตพร้อมยืนยัน PDPA** เข้าคิวอนุมัติใน `/admin` ก่อนเผยแพร่สาธารณะ |
+| `/feedback` | แจ้งปัญหา / เสนอแนะ | ทุกคน | ส่งเรื่องร้องเรียนแบบไม่เปิดเผยชื่อต่อสาธารณะ แนบภาพประกอบได้ และติดตามสถานะ/คำตอบจากสภาผ่านรหัส Ticket (`SSMxxxx`) |
+| `/map` | แผนที่อาคารและจุดบริการ | ทุกคน | แผนผังอาคารหลัก (อาคาร 1 อำนวยการ, ห้องสภานักเรียน & ตู้สวัสดิการ RED Day, โดมอเนกประสงค์, หอประชุม, สนามฟุตบอลหลัก) ค้นหาห้องและคำค้นได้ |
+| `/camps` | ค่าย กิจกรรม และการแข่งขัน | ทุกคน | รวมข่าวค่ายและรายการแข่งขัน กรองตามแท็กและระดับชั้นเป้าหมาย |
+| `/votes` | รายการโหวตกิจกรรม | ทุกคน | แสดงโพลที่เปิดอยู่/ปิดแล้ว และจำนวนผู้ร่วมลงคะแนน |
+| `/votes/[slug]` | หน้าลงคะแนนโหวตลับ | ยืนยันรหัสนักเรียนก่อนโหวต | ระบบโหวตลับ 1 คน 1 สิทธิ์ ป้องกันโหวตซ้ำฝั่งเซิร์ฟเวอร์ ตั้งค่าการแสดงผลคะแนนได้ (`always`, `after_vote`, `after_close`, `admin_only`) |
+| `/links` | ศูนย์รวมลิงก์โรงเรียน | ทุกคน | ลิงก์เช็กผลการเรียน, เลือกชุมนุม, ค่าบำรุงการศึกษา, เว็บไซต์โรงเรียน และโซเชียลสภา |
+| `/privacy` | นโยบายความเป็นส่วนตัว (PDPA) | ทุกคน | ชี้แจงการจัดเก็บข้อมูล หลักการ Data Minimization และช่องทางติดต่อขอลบข้อมูล |
 
-> **หมายเหตุเรื่องฟีเจอร์เพิ่มเติมในอนาคต:** เมนูหลักบนหน้าแรก (`quick_links`) และแถบนำทางออกแบบให้ดึงจาก Database ได้ เพื่อให้เปิด/ปิด/เพิ่มโมดูลใหม่ในอนาคตได้โดยไม่รื้อโครงสร้างหน้าแรก
+### 4.2 ฝั่งหลังบ้านสภา (`/admin` — 5-Tab No-Code Workspace)
 
-### 4.2 ฝั่งหลังบ้านสภา (`/admin`)
-| Path | หน้าที่ | ใครเข้าได้ |
+| Path / แท็บ | หน้าที่ | สิทธิ์ที่เข้าถึงได้ |
 | :--- | :--- | :--- |
-| `/admin/login` | ล็อกอินสำหรับกรรมการสภา/ครู | ทุกคน (ต้องมีบัญชีที่ได้รับเชิญเท่านั้น — ปิด Self-signup) |
-| `/admin` | แดชบอร์ดสรุปภาพรวม | ทุก Role ของสภา |
-| `/admin/approvals` | คิวรออนุมัติ (Approve / Request Revision / Reject) | `approver`, `super_admin` |
-| `/admin/news` | จัดการข่าว/ประกาศ & อัปโหลดโปสเตอร์ | `editor`, `approver`, `super_admin` |
-| `/admin/events` | จัดการปฏิทินกิจกรรม | `editor`, `approver`, `super_admin` |
-| `/admin/links` | จัดการปุ่มลัดหน้าแรก & ลิงก์โรงเรียน | `approver`, `super_admin` (หรือ `editor` ผ่านคิวอนุมัติ) |
-| `/admin/members` | จัดการทำเนียบสภาตามปีการศึกษา | `editor`, `approver`, `super_admin` |
-| `/admin/feedback` | อ่าน/ตอบ/เปลี่ยนสถานะเรื่องร้องเรียน | เฉพาะฝ่ายที่รับผิดชอบ / `approver` / `super_admin` |
-| `/admin/polls` | สร้าง/แก้ไข/เปิด–ปิดโหวต & ดูผลสรุป | `editor` (ร่าง), `approver`/`super_admin` (เปิด/ปิด) |
-| `/admin/camps` | จัดการข่าวค่าย/กิจกรรมนอก | `editor`, `approver`, `super_admin` |
-| `/admin/portfolios` | จัดการคลังพอร์ตรุ่นพี่ | `editor`, `approver`, `super_admin` |
-| `/admin/map` | จัดการข้อมูลอาคาร/ห้อง & ภาพแผนที่ | `editor`, `approver`, `super_admin` |
-| `/admin/borrow` | จัดการคลังอุปกรณ์, สร้าง/พิมพ์ QR, สแกนรับคืน | `editor` (ฝ่ายพัสดุ/กิจกรรม), `approver`, `super_admin` |
-| `/admin/students` | นำเข้า/อัปเดตรายชื่อนักเรียน (CSV) ต่อปีการศึกษา | **`super_admin` เท่านั้น** |
-| `/admin/settings` | ตั้งค่าปีการศึกษาปัจจุบัน, โซเชียลสภา, ผู้ดูแล, ป้ายประกาศด่วน | **`super_admin` เท่านั้น** |
-| `/admin/audit-logs` | ประวัติการเพิ่ม/ลบ/แก้ไข/อนุมัติ | `approver`, `super_admin` |
+| `/admin/login` | ล็อกอินสำหรับทีมสภาและครูที่ปรึกษา (ปิด Self-signup) | ผู้มีบัญชีใน Supabase Auth |
+| `/admin` → **แท็บ 1: คิวอนุมัติ (`queue`)** | ตรวจสอบ อนุมัติเผยแพร่ (พร้อมปุ่ม **เลิกทำ** Undo), ส่งกลับแก้ไขพร้อมหมายเหตุ, แก้ไข หรือลบเนื้อหา (ข่าว กิจกรรม โหวต ค่าย พอร์ตรุ่นพี่ ทำเนียบ) | ดูได้ทุก Role / อนุมัติ-ลบเฉพาะ `approver`, `super_admin` |
+| `/admin` → **แท็บ 2: สร้างเนื้อหาใหม่ (`create`)** | ฟอร์มสร้างข่าว (บีบอัด WebP อัตโนมัติ), กิจกรรม, โหวตลับ, ค่าย, พอร์ตรุ่นพี่ (บังคับ PDPA), ทำเนียบ ก.น. | `editor`, `approver`, `super_admin` |
+| `/admin` → **แท็บ 3: เรื่องร้องเรียน (`feedback`)** | อ่านเรื่องร้องเรียน ดูภาพประกอบ อัปเดตสถานะ และบันทึกคำตอบให้นักเรียนเช็กผ่านรหัส Ticket | `approver`, `super_admin` |
+| `/admin` → **แท็บ 4: ตั้งค่าและแผนที่ (`settings`)** | เชื่อม Behold.so JSON Feed, สั่ง **Groq AI (`openai/gpt-oss-120b`)** สกัดกำหนดการ IG ลงปฏิทิน, ปรับข้อความ Hero / ป้ายประกาศด่วน, เพิ่ม/ลบห้องใน `/map` | `approver`, `super_admin` |
+| `/admin` → **แท็บ 5: นักเรียนและระบบ (`system`)** | นำเข้า CSV รายชื่อรหัสนักเรียน, เปิดโหมดตรวจสอบเข้มงวด, ส่งออกไฟล์สำรอง `.json` ส่งต่อรุ่น และดู Audit Log | **`super_admin`** (นำเข้า/สำรอง) / `approver` (ดู Audit Log) |
+
+### 4.3 API Routes หลัก
+
+- `GET /api/health` — ตรวจสถานะการเชื่อมต่อฐานข้อมูล (`supabase` หรือ `local-preview`) และรองรับ Keepalive Bearer `CRON_SECRET`
+- `GET /api/content` — ดึง Public Snapshot ของเนื้อหาที่เผยแพร่แล้ว
+- `GET /api/calendar/ics` — ส่งออกปฏิทินกิจกรรมเป็นไฟล์มาตรฐาน RFC 5545 (`.ics`)
+- `GET/POST /api/instagram` — ดึง/ทดสอบฟีด Behold.so (ตรวจ Allowlist `https://feeds.behold.so/` ป้องกัน SSRF)
+- `POST /api/admin/instagram/extract-events` — สั่ง AI สกัดกำหนดการจากฟีด IG ลงปฏิทิน (`approver` / `super_admin`)
+- `POST /api/portfolios/submit` — รับพอร์ตโฟลิโอ PDF (สูงสุด 15 MB, ตรวจ Magic Bytes `%PDF-`) หรือลิงก์จากรุ่นพี่พร้อมยืนยัน PDPA เข้าคิว `pending_review`
+- `GET/POST /api/feedback` — สร้างและค้นหาเรื่องร้องเรียนด้วยรหัส Ticket
+- `POST /api/student/verify` & `POST /api/votes/[slug]/cast` — ยืนยันรหัสนักเรียนและลงคะแนนโหวตลับ 1 คน 1 สิทธิ์
+- `/api/admin/items`, `/api/admin/items/[id]`, `/api/admin/feedback/[id]`, `/api/admin/settings`, `/api/admin/students/import`, `/api/admin/upload`, `/api/admin/backup` — ชุดจัดการหลังบ้านพร้อมตรวจ RBAC ฝั่งเซิร์ฟเวอร์
 
 ---
 
-## 5. แนวทาง Layout (Layout-First Wireframe)
+## 5. แนวทางการออกแบบหน้าจอ (Education Hub + Clean Mobile App)
 
-> ยังไม่กำหนดโทนสีสุดท้าย เน้นสัดส่วน ระยะหายใจ และความง่ายในการกดด้วยนิ้วโป้งบนมือถือก่อน
-
-### 5.1 หน้าแรกบนมือถือ (`390px`)
-```text
-+-----------------------------------+
-| [Logo SSM]   [≡ Menu]  [ติดต่อ]   |  ← Sticky Header แบบบาง (สูง ~56px)
-+-----------------------------------+
-|  [Hero Banner: ชื่อสภา + ประกาศ]  |  ← กระชับ ไม่กินจอเกินครึ่ง
-|  [แถบข้อความสั้นๆ / ปีการศึกษา]    |
-+-----------------------------------+
-|  +-----------------------------+  |
-|  | [ข่าว] [ปฏิทิน] [โหวต] [ยืม] |  |  ← การ์ด Quick Menu (4x2 Grid)
-|  | [ค่าย] [แผนที่] [พอร์ต] [ลิงก์]|  |     กดถึงทุกฟีเจอร์ได้ใน 1 แตะ
-|  +-----------------------------+  |
-+-----------------------------------+
-|  ลิงก์โรงเรียนใช้บ่อย (Pill Scroll) |
-|  [เช็กเกรด] [เลือกชุมนุม] [ค่าเทอม] |
-+-----------------------------------+
-|  ข่าวล่าสุด              ดูทั้งหมด → |
-|  [การ์ดโปสเตอร์]  [การ์ดโปสเตอร์..] |  ← Swipe แนวนอน
-+-----------------------------------+
-|  กิจกรรมเร็วๆ นี้          ปฏิทิน → |
-|  • 12 ม.ค. กีฬาสี (สนามหน้าเสาธง) |
-|  • 15 ม.ค. วันเด็ก / กิจกรรมพิเศษ   |
-+-----------------------------------+
-|  +-----------------------------+  |
-|  | พบปัญหา หรือมีข้อเสนอแนะ?     |  |  ← แถบ CTA แจ้งปัญหาเด่นชัด
-|  |       [ แจ้งเรื่องถึงสภา → ]   |  |
-|  +-----------------------------+  |
-+-----------------------------------+
-|  Footer: ชื่อโรงเรียน / IG / PDPA  |
-+-----------------------------------+
-```
-
-### 5.2 หน้าแรกบนเดสก์ท็อป (`1280px`)
-- Header แถวเดียวสะอาด: Logo | หน้าแรก | ข่าว | ปฏิทิน | บริการ (Dropdown) | แผนที่ | ติดต่อ/แจ้งปัญหา
-- Container กึ่งกลาง `max-w-6xl` (1152px) เหมือนเว็บยุคใหม่ ไม่อัด 3 คอลัมน์แน่นแบบเว็บราชการ
-- กล่อง Quick Menu ลอยซ้อนขอบล่างของ Hero (แบบที่ Benalpha ทำได้ดี)
-- โซน "กิจกรรมเร็วๆ นี้" วาง 2 คอลัมน์: ซ้าย = ปฏิทินเดือนย่อมีจุดสี, ขวา = รายการกิจกรรมถัดไป
-
-### 5.3 หน้า `/admin` (Desktop & Tablet Friendly, มือถือก็กดอนุมัติได้)
-- Sidebar ซ้าย (Desktop) / Bottom Drawer (Mobile): จัดกลุ่มเป็น `งานด่วน (รออนุมัติ)`, `เนื้อหา`, `กิจกรรม & บริการ`, `ตั้งค่าระบบ`
-- ทุกหน้าตารางข้อมูลมี: ปุ่ม `+ สร้างใหม่`, ช่องค้นหา, ตัวกรองสถานะ (`ทั้งหมด / ร่าง / รออนุมัติ / เผยแพร่ / ถูกส่งกลับ / เก็บถาวร`), และแถบสถานะสีชัดเจน
-- หน้าแก้ไขเนื้อหามี **Preview ก่อนกดส่งตรวจ** และแสดงคอมเมนต์จากประธาน/ครูที่ปรึกษาหากถูกส่งกลับแก้ไข
+- **ระบบพื้นผิวและระยะห่าง:** คอนเทนเนอร์หลัก `max-w-[1160px]`, พื้นหลังแคนวาส `#F8F9FC`, การ์ดหลักสีขาวขอบโค้ง `rounded-[24px]` เส้นขอบบาง, การ์ดย่อย `rounded-2xl`, ปุ่มและแถบกรองแบบ `rounded-full`
+- **อัตลักษณ์สีและตัวอักษรไทย:** สีน้ำเงินหลัก `#0B2499` (Royal Blue) และสีทอง `#F5C400` (Varsity Gold) คู่กับสีประจำ 5 คณะสี, ฟอนต์ `Anuphan` (น้ำหนักสูงสุด `font-semibold` 600, ไม่บีบช่องไฟภาษาไทย) และ `Geist Mono` (`tabular-nums`) สำหรับตัวเลขและรหัส, ใช้ไอคอน `@phosphor-icons/react`
+- **แถบนำทางหลัก (Floating Bottom Navigation):** ปุ่มลอย 4 รายการหลักที่เข้าถึงได้จากทุกหน้าทั้งมือถือและเดสก์ท็อป ได้แก่ **ภาพรวม (`/`)**, **ปฏิทิน (`/calendar`)**, **คณะสี (`/houses`)** และ **หลังบ้าน (`/admin`)** พร้อมปุ่มลัด **แจ้งปัญหาถึงสภา (`/feedback`)** บนแถบส่วนหัว
 
 ---
 
 ## 6. ระบบสิทธิ์และ Approval Workflow
 
 ### 6.1 บทบาทผู้ใช้หลังบ้าน (`admin_role`)
-- **`editor`** (ทีมสภาฝ่ายต่างๆ): สร้าง/แก้/ลบร่างของตัวเอง และกด "ส่งตรวจ" (`pending_review`) ได้ แต่ **เผยแพร่เองไม่ได้** และเข้าถึงฐานข้อมูลรายชื่อนักเรียนไม่ได้
-- **`approver`** (ประธานนักเรียน / ครูที่ปรึกษา): ทำได้ทุกอย่างของ `editor` + ดูคิวรออนุมัติ, กดอนุมัติเผยแพร่, ส่งกลับแก้ไขพร้อมเหตุผล, เปิด/ปิดโหวต, ดูเรื่องร้องเรียนและ Audit Log
-- **`super_admin`** (หัวหน้าฝ่ายเว็บ/ไอทีสภา): จัดการสิทธิ์คนในทีม, ปีการศึกษา, นำเข้า/ลบรายชื่อนักเรียน (`students`), ตั้งค่าระบบ, แก้ไขฉุกเฉิน
-
-> *หมายเหตุ:* สามารถเพิ่มคอลัมน์ `department` (เช่น `pr`, `activity`, `inventory`, `general`) ให้ `admin_profiles` เพื่อจำกัดว่าฝ่ายไหนเห็นเมนูไหนได้ หากต้องการลดความสับสนในอนาคต
+- **`editor`** (ทีมสภาฝ่ายต่างๆ): สร้าง/แก้ไขร่างและส่งเข้าคิวตรวจ (`pending_review`) ได้ แต่**เผยแพร่เองไม่ได้ ลบรายการไม่ได้ ตอบเรื่องร้องเรียนไม่ได้ และเข้าถึงรายชื่อนักเรียนไม่ได้**
+- **`approver`** (ประธานนักเรียน / ครูที่ปรึกษา): ตรวจคิวอนุมัติ กดเผยแพร่/ส่งกลับแก้ไข/ลบรายการ (มี Undo), ตอบเรื่องร้องเรียน, สั่งซิงก์ AI ปฏิทิน, จัดการแผนที่ และตั้งค่าหน้าแรก
+- **`super_admin`** (หัวหน้าฝ่ายไอที/ผู้ดูแลระบบ): ทำได้ทุกอย่างของ `approver` + นำเข้ารายชื่อรหัสนักเรียน (CSV), ตั้งค่าโหมดตรวจสอบเข้มงวด และส่งออกไฟล์สำรองข้อมูลส่งต่อรุ่น (`.json`)
 
 ### 6.2 สถานะเนื้อหา (`content_status`)
 ```mermaid
 stateDiagram-v2
-    [*] --> draft: ทีมงานสร้างเนื้อหา
+    [*] --> draft: ทีมสภาสร้างร่าง
+    [*] --> pending_review: รุ่นพี่ส่งพอร์ต / AI สกัดกำหนดการ IG
     draft --> pending_review: กด "ส่งตรวจ"
-    pending_review --> published: ประธาน/ครู กด "อนุมัติ"
-    pending_review --> rejected: กด "ส่งกลับแก้ไข" + เหตุผล
+    pending_review --> published: Approver กด "อนุมัติเผยแพร่"
+    pending_review --> rejected: กด "ส่งกลับแก้ไข" พร้อมหมายเหตุ
     rejected --> draft: ทีมงานแก้ไข
-    published --> pending_review: แก้ไขเนื้อหาที่เผยแพร่แล้ว (ต้องตรวจซ้ำ)
-    published --> archived: ปิดการแสดงผล / เปลี่ยนปีการศึกษา
+    published --> pending_review: ดึงกลับไปตรวจซ้ำ / กดเลิกทำ
+    published --> archived: เก็บถาวรเมื่อเปลี่ยนปีการศึกษา
     archived --> [*]
 ```
-- **ตารางที่ใช้ Workflow นี้:** `news`, `events`, `camps`, `portfolios`, `polls`, `members` (และ `quick_links` หากต้องการ)
-- **กฎเหล็ก:** ฝั่งสาธารณะ (`anon` role) จะ query ได้เฉพาะแถวที่ `status = 'published'` เท่านั้น — บังคับที่ **Database RLS** ไม่ใช่แค่ซ่อนด้วยโค้ดหน้าเว็บ
+
+- **กฎเหล็ก:** ฝั่งสาธารณะ (`anon` role) และ Public Snapshot จะแสดงเฉพาะรายการที่ `status = 'published'` เท่านั้น (และสำหรับพอร์ตรุ่นพี่ต้องมี `consent_confirmed = true` ด้วยเสมอ)
 
 ---
 
-## 7. ระบบยืนยันตัวตนนักเรียน & จำกัดสิทธิ์ 1 คน / 1 ครั้ง
+## 7. ระบบยืนยันตัวตนนักเรียน โหวตลับ และ AI ปฏิทิน
 
-> จุดที่ต้องออกแบบให้แน่นที่สุดเพราะเกี่ยวกับความปลอดภัยข้อมูล (PDPA) และความน่าเชื่อถือของผลโหวต/กิจกรรม
+### 7.1 ความปลอดภัยและการโหวตลับ (Secret Ballot)
+1. **ห้ามส่งรายชื่อนักเรียน (`students`) ไปยังเบราว์เซอร์เด็ดขาด** — ปิด Public Access 100% ด้วย Database RLS
+2. **ตรวจตัวตนฝั่งเซิร์ฟเวอร์เท่านั้น** — ใช้ `SUPABASE_SERVICE_ROLE_KEY`, Sliding-Window Rate Limit และเซ็น Cookie ชั่วคราว (`HttpOnly`, `Secure`, `SameSite=Lax`) ด้วย `STUDENT_SESSION_SECRET`
+3. **แยกสิทธิ์การลงคะแนนออกจากตัวเลือก (Secret Ballot):**
+   - `poll_voters`: เก็บ `(poll_id, student_id / hash)` พร้อม `UNIQUE` constraint เพื่อกันโหวตซ้ำ (ตอบ `409 Conflict` หากโหวตแล้ว)
+   - `poll_ballots`: เก็บเฉพาะ `(id, poll_id, option_id, cast_at)` ไม่มีข้อมูลระบุตัวตนผู้โหวต จึงไม่สามารถย้อนดูได้ว่าใครเลือกตัวเลือกใด
 
-### 7.1 หลักการความปลอดภัย (ห้ามละเมิด)
-1. **ห้ามส่งรายชื่อนักเรียน (`students`) ไปยังเบราว์เซอร์เด็ดขาด** — ตั้ง RLS ปิดการอ่านทั้งหมดจากฝั่ง Client (`anon`/`authenticated` ธรรมดาอ่านไม่ได้)
-2. **ตรวจตัวตนฝั่ง Server เท่านั้น** — ใช้ `SUPABASE_SERVICE_ROLE_KEY` ภายใน Next.js Server Action / Route Handler
-3. **กันเดารหัส (Brute-force):** จำกัดอัตราการลองยืนยันตัวตน (Rate limit เช่น ไม่เกิน 5 ครั้ง/นาที ต่อ IP หรือต่อรหัสนักเรียน)
-4. **เก็บข้อมูลเท่าที่จำเป็น (Data Minimization):** เช่น `student_code` (รหัสประจำตัว), `verification_secret_hash` (แฮชของวันเกิดหรือรหัสยืนยันที่โรงเรียนกำหนด — ไม่เก็บ plaintext), `grade_level`, `classroom`, `display_name` (ถ้าจำเป็นสำหรับยืม–คืนของ), `academic_year_id`, `is_active`
-5. **Session ชั่วคราวหลังยืนยันตัวตน:** ออก Cookie แบบ `HttpOnly`, `Secure`, `SameSite=Lax` ที่เซ็นด้วย HMAC (`STUDENT_SESSION_SECRET`) อายุสั้น (เช่น 30–60 นาที) เพื่อไม่ต้องกรอกรหัสซ้ำในหน้าถัดไป
-
-### 7.2 การบังคับ "1 คน / 1 ครั้ง" (Configurable per Activity)
-แต่ละโหวต/ฟอร์ม/กิจกรรมมีคอลัมน์ตั้งค่า:
-- `requires_verification` (`boolean`) — ต้องยืนยันตัวตนนักเรียนหรือไม่
-- `submission_limit_mode`: `'once_per_student'` | `'once_per_day'` | `'unlimited'`
-
-**กลไกกันส่งซ้ำ 2 ชั้น:**
-1. **ชั้นแอป:** เช็กใน Server Action ก่อนบันทึก
-2. **ชั้น Database (กันกดรัวพร้อมกัน / Race condition):** ใช้ `UNIQUE CONSTRAINT` เช่น `UNIQUE (poll_id, student_id)` — ต่อให้ยิงคำขอ 10 ครั้งพร้อมกัน ฐานข้อมูลจะรับแค่ 1 ครั้งเท่านั้น
-
-### 7.3 การโหวตแบบลับ (Secret Ballot)
-แยกเก็บเป็น 2 ตารางและบันทึกใน **Postgres Transaction เดียว (RPC Function)**:
-- `poll_voters`: `(poll_id, student_id, voted_at)` — มี `UNIQUE (poll_id, student_id)` เพื่อเช็กว่า "ใช้สิทธิ์ไปแล้วหรือยัง"
-- `poll_ballots`: `(id, poll_id, option_id, cast_at)` — **ไม่เก็บ `student_id`** จึงไม่มีใคร (แม้แต่แอดมิน) ย้อนดูได้ว่าใครเลือกตัวเลือกไหน
+### 7.2 ระบบ AI สกัดกำหนดการจาก Instagram ลงปฏิทิน (`src/lib/ai/extract-ig-events.ts`)
+1. ตรวจ URL ฟีดให้รับเฉพาะ `https://feeds.behold.so/...` เพื่อป้องกัน SSRF และแยกแคปชันภาษาไทยโดยไม่ทำให้ UTF-8 เสียหาย
+2. ลำดับเครื่องมือสกัดกำหนดการ:
+   - **ลำดับที่ 1 (แนะนำ):** **Groq AI** (`https://api.groq.com/openai/v1/chat/completions`, โมเดลเริ่มต้น `openai/gpt-oss-120b` ผ่าน `GROQ_API_KEY` และ `GROQ_MODEL`) ส่งคืน strict JSON object
+   - **ลำดับที่ 2 (สำรอง):** **Gemini AI** (เมื่อไม่ได้ตั้งค่า `GROQ_API_KEY` แต่ตั้งค่า `GEMINI_API_KEY`)
+   - **ลำดับที่ 3 (ในตัว ไม่ต้องใช้คีย์):** **Built-in Thai NLP (`thai-nlp`)** รองรับเลขไทย (`๑๖`), เดือนไทยเต็ม/ย่อ, แปลง พ.ศ. → ค.ศ., ช่วงวันและหลายวันในโพสต์เดียว (เช่น ตารางสอบกลางภาค) และทำงานทันทีเมื่อ API ภายนอกขัดข้อง (เช่น HTTP 500)
+3. ตรวจสอบความถูกต้องของวันที่ (`YYYY-MM-DD`) และ `sourceInstagramId` ก่อนบันทึก พร้อมกันการสร้างกิจกรรมซ้ำเมื่อสั่งซิงก์รอบถัดไป
 
 ---
 
-## 8. โครงสร้างฐานข้อมูลหลัก (Database Schema Overview)
+## 8. โครงสร้างฐานข้อมูลหลักและ Storage Buckets
 
-### 8.1 แกนระบบ & ผู้ดูแล
-- `academic_years` — `id`, `year_be` (เช่น 2569), `label`, `is_current`, `starts_at`, `ends_at`
-- `admin_profiles` — `user_id` (PK -> `auth.users`), `display_name`, `role` (`editor|approver|super_admin`), `department`, `is_active`, `created_at`
-- `site_settings` — `key` (PK), `value` (JSONB: ชื่อสภา, โลโก้, โซเชียล IG/TikTok, แถบประกาศด่วน, ข้อความ Footer)
-- `audit_logs` — `id`, `actor_user_id`, `action` (`create|update|submit|approve|reject|delete|import`), `entity_type`, `entity_id`, `diff_summary` (JSONB), `created_at`
+### 8.1 ตารางหลักใน PostgreSQL (Supabase)
+- **แกนระบบและผู้ดูแล:** `academic_years`, `admin_profiles`, `site_settings`, `audit_logs`
+- **ฐานข้อมูลนักเรียน (Private — ปิด RLS สาธารณะ):** `students`, `verification_attempts`
+- **เนื้อหาที่มี Approval Workflow (`draft | pending_review | published | rejected | archived`):** `news`, `events`, `members`, `camps`, `portfolios` (บังคับ `consent_confirmed = true`), `polls`
+- **บริการเชิงโต้ตอบ:** `feedback_tickets` (รหัส `SSMxxxx`), `campus_buildings`, `campus_rooms`, `poll_options`, `poll_voters`, `poll_ballots`
 
-### 8.2 ฐานข้อมูลนักเรียน (Private)
-- `students` — `id` (UUID), `academic_year_id`, `student_code` (UNIQUE ต่อปี), `verification_hash`, `full_name` *(เก็บเฉพาะที่จำเป็น/ใช้ยืมของ)*, `grade_level`, `classroom`, `is_active`
-- `verification_attempts` — เก็บประวัติการลองล็อกอินผิดพลาดเพื่อ Rate limit (ลบอัตโนมัติตามอายุ)
-
-### 8.3 เนื้อหาที่มี Approval Workflow
-*(ทุกตารางในกลุ่มนี้มีคอลัมน์มาตรฐานร่วมกัน: `id`, `academic_year_id`, `status` [`draft|pending_review|published|rejected|archived`], `created_by`, `reviewed_by`, `reviewed_at`, `review_note`, `published_at`, `created_at`, `updated_at`)*
-- `news` — `slug` (UNIQUE), `title`, `summary`, `content_md`, `category`, `cover_image_path`, `external_url`, `is_pinned`
-- `events` — `title`, `description`, `category`, `color_token`, `location`, `starts_at`, `ends_at`, `is_all_day`, `cover_image_path`, `registration_url`
-- `quick_links` — `title`, `subtitle`, `icon_name`, `href`, `is_external`, `group` (`hero_grid|school_services|social`), `sort_order`, `is_visible`
-- `members` — `full_name`, `nickname`, `position`, `department`, `grade_level`, `photo_path`, `sort_order`
-- `camps` — `slug`, `title`, `organizer`, `description`, `target_grades`, `deadline_at`, `event_dates_text`, `apply_url`, `poster_path`, `tags` (text[])
-- `portfolios` — `slug`, `owner_display_name`, `graduation_year_be`, `university`, `faculty`, `admission_round`, `cover_image_path`, `file_path_or_url`, `tags` (text[]), `consent_confirmed` (`boolean`)
-
-### 8.4 บริการเชิงโต้ตอบ (Interactive Modules)
-- `feedback_tickets` — `id`, `ticket_code` (UNIQUE เช่น `SSM-A8K2`), `category`, `title`, `detail`, `location`, `attachment_path`, `is_anonymous_public`, `student_id` (nullable ตาม policy), `submission_policy_key`, `status` (`new|in_progress|resolved|closed`), `council_reply`, `created_at`, `updated_at`
-- `campus_buildings` — `id`, `code`, `name`, `description`, `map_x_pct`, `map_y_pct`, `photo_path`, `sort_order`
-- `campus_rooms` — `id`, `building_id`, `floor`, `room_code`, `room_name`, `room_type`, `keywords` (text[])
-- `polls` — (มีคอลัมน์ workflow) + `slug`, `title`, `description`, `starts_at`, `ends_at`, `requires_verification`, `submission_limit_mode`, `is_secret_ballot`, `result_visibility` (`always|after_vote|after_close|admin_only`)
-- `poll_options` — `id`, `poll_id`, `label`, `description`, `image_path`, `sort_order`
-- `poll_voters` — `poll_id`, `student_id`, `voted_at` (`UNIQUE(poll_id, student_id)`)
-- `poll_ballots` — `id`, `poll_id`, `option_id`, `cast_at` *(ไม่เก็บ `student_id` เมื่อเป็นโหวตลับ)*
-- `borrow_items` — `id`, `item_code` (ผูก QR เช่น `UMB-001`), `category` (`umbrella|sport|equipment`), `name`, `image_path`, `condition`, `status` (`available|borrowed|maintenance|lost`), `location_note`
-- `borrow_transactions` — `id`, `item_id`, `student_id`, `borrowed_at`, `due_at`, `returned_at`, `handled_out_by`, `handled_in_by`, `note` (`UNIQUE` partial index บน `item_id WHERE returned_at IS NULL` กันยืมของชิ้นเดียวกันซ้อน!)
-
----
-
-## 9. โครงสร้าง Storage Buckets (Supabase)
+### 8.2 Storage Buckets (งบ Free Tier 1 GB)
 
 | Bucket | การเข้าถึง | ไฟล์ที่เก็บ | กติกาขนาด/รูปแบบ |
 | :--- | :--- | :--- | :--- |
-| `public-media` | Public Read / Staff Upload | โปสเตอร์ข่าว, รูปกิจกรรม, รูปสภา, แผนที่ตึก, รูปค่าย, รูปอุปกรณ์ | บีบอัดเป็น **WebP** ฝั่งหน้าบ้านก่อนอัปโหลด, ไม่เกิน `1.5 MB/รูป` |
-| `portfolios` | Public Read (เฉพาะไฟล์ที่ `consent_confirmed = true`) | ปก/PDF พอร์ตรุ่นพี่ | จำกัดไม่เกิน `5 MB/ไฟล์` (ถ้าใหญ่กว่าแนะนำแปะลิงก์ Google Drive แทน เพื่อประหยัดโควตา 1 GB!) |
-| `feedback-attachments` | **Private** (เฉพาะ Staff/Approver ดูผ่าน Signed URL) | ภาพประกอบเรื่องร้องเรียน | ไม่เกิน `2 MB/รูป`, ลบเมื่อปิดเรื่องเกินกำหนด |
+| `public-media` | Public Read / Staff Upload | โปสเตอร์ข่าว, รูปกิจกรรม, รูปสภา, แผนที่ตึก, รูปค่าย | บีบอัดเป็น **WebP** ฝั่งหน้าบ้านก่อนอัปโหลด, ไม่เกิน `1.5 MB/รูป` |
+| `portfolios` | Public Read (เฉพาะที่ `consent_confirmed = true` และอนุมัติแล้ว) | ไฟล์ PDF / ปกพอร์ตรุ่นพี่ | รองรับอัปโหลด PDF หรือแปะลิงก์ Google Drive เพื่อประหยัดพื้นที่ Storage |
+| `feedback-attachments` | **Private** (เฉพาะ Staff/Approver) | ภาพประกอบเรื่องร้องเรียน | ไม่เกิน `2 MB/รูป` |
 
 ---
 
-## 10. โครงสร้างโฟลเดอร์โปรเจกต์ (เมื่อเริ่มเขียนโค้ด)
+## 9. โครงสร้างโฟลเดอร์และตัวแปร Environment
 
 ```text
 SSM/
 ├── docs/
-│   ├── SPEC.md                 # เอกสารฉบับนี้
-│   └── ADMIN_GUIDE.md          # คู่มือภาษาไทยสำหรับทีมสภาและรุ่นน้อง
+│   ├── SPEC.md                 # เอกสารสถาปัตยกรรมและสเปกฉบับนี้
+│   ├── SETUP.md                # คู่มือเชื่อมต่อ Supabase + Vercel + Env Checklist
+│   └── ADMIN_GUIDE.md          # คู่มือหลังบ้าน 5 แท็บสำหรับทีมสภาและรุ่นน้อง
+├── public/
+│   └── images/
+│       └── members/            # ภาพจริงกรรมการสภาและครูที่ปรึกษาครบ 31 คน (*.webp)
 ├── supabase/
-│   ├── migrations/             # SQL schema + RLS + RPC functions (version-controlled)
-│   └── seed.sql                # ข้อมูลตัวอย่างสำหรับทดสอบเครื่องตัวเอง
-├── .github/
-│   └── workflows/
-│       └── keepalive.yml       # Ping /api/health สัปดาห์ละ 2 ครั้ง กัน Supabase ฟรี Pause
+│   ├── migrations/             # 0001_initial_schema, 0002_rls_and_rpc, 0003_portal_enhancements
+│   └── seed.sql                # ข้อมูลตั้งต้นรุ่นที่ 55 ปีการศึกษา 2569
+├── tests/
+│   └── portal.test.ts          # ชุดทดสอบอัตโนมัติ Vitest
+├── .github/workflows/
+│   └── keepalive.yml           # Ping /api/health ทุก 3 วันกัน Supabase Free Tier พัก
 ├── src/
-│   ├── app/
-│   │   ├── (public)/           # หน้าสำหรับทุกคน (/, /news, /calendar, /votes, ...)
-│   │   ├── admin/              # หลังบ้านสภา (/admin, /admin/approvals, ...)
-│   │   ├── api/
-│   │   │   ├── health/         # Endpoint เบาๆ เช็ก DB + keepalive
-│   │   │   └── ...
-│   │   ├── layout.tsx
-│   │   └── globals.css
-│   ├── components/
-│   │   ├── ui/                 # ปุ่ม, การ์ด, Modal, Badge, Input (กลาง)
-│   │   ├── layout/             # Header, Footer, AdminSidebar
-│   │   └── modules/            # คอมโพเนนต์แยกตามฟีเจอร์ (news, calendar, votes, ...)
-│   ├── lib/
-│   │   ├── supabase/           # client.ts, server.ts, admin.ts (service role)
-│   │   ├── auth/               # Admin guard + Student HMAC session
-│   │   ├── validation/         # Zod schemas
-│   │   └── image/              # Client-side WebP compression helper
-│   └── types/
-│       └── database.ts         # TypeScript types ที่ generate จาก Supabase
-└── .env.example                # ชื่อตัวแปร env (ห้าม commit ค่าจริง)
+│   ├── app/                    # Pages (/, /calendar, /houses, /about, /members, /portfolios, /feedback, /map, /camps, /votes, /news, /links, /privacy, /admin) + /api/*
+│   ├── components/             # layout/ (Header, Footer, MobileBottomNav) และ modules/ (Client components + admin/)
+│   ├── lib/                    # ai/ (Groq + Gemini + Thai NLP), auth/, calendar/, data/, image/, instagram/, supabase/, validation/
+│   └── types/                  # portal.ts
+└── .env.example                # แม่แบบตัวแปร Environment (ห้าม commit ค่าจริง)
 ```
 
-### ตัวแปร Environment ที่ต้องตั้งค่า (Vercel & Local)
-```text
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=      # Server-only! ห้ามมี prefix NEXT_PUBLIC_
-STUDENT_SESSION_SECRET=         # Random string 32+ bytes สำหรับเซ็น Cookie นักเรียน
-NEXT_PUBLIC_SITE_URL=           # เช่น https://ssm-council.vercel.app
-CRON_SECRET=                    # ป้องกันคนยิง /api/health หรือ cleanup endpoint มั่ว
+### Vercel + Supabase Environment Variables Checklist (ตรงกับ `.env.example`)
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-supabase-anon-key>
+SUPABASE_SERVICE_ROLE_KEY=<your-supabase-service-role-key>
+STUDENT_SESSION_SECRET=<random-32-byte-hex-secret>
+CRON_SECRET=<random-keepalive-token>
+NEXT_PUBLIC_SITE_URL=https://council.surasak.ac.th
+BEHOLD_FEED_URL=
+GROQ_API_KEY=<your-groq-api-key>
+GROQ_MODEL=openai/gpt-oss-120b
 ```
+*(เสริม: `GEMINI_API_KEY` ใช้งานเป็นตัวสำรองฝั่งเซิร์ฟเวอร์ได้เมื่อไม่ได้กำหนด `GROQ_API_KEY`)*
 
 ---
 
-## 11. แผนการแบ่งเฟสพัฒนา (Phased Roadmap)
+## 10. การป้องกันข้อจำกัด Free Tier และการส่งต่อรุ่น (Handover)
 
-> แม้เราจะออกแบบ Schema รองรับครบทั้ง 10 ฟีเจอร์ตั้งแต่วันแรก แต่ตอนเขียนโค้ดจริงแนะนำแบ่งส่งมอบเป็นเฟส จะได้เอาเว็บจริงขึ้นใช้งานได้เร็วและทดสอบกับผู้ใช้จริงได้ไว:
-
-- **Phase 0 — Foundation & Deploy:** ตั้งค่า Next.js + Supabase project + Migrations + GitHub → Vercel Pipeline + `/api/health` + Keepalive
-- **Phase 1 — Core Hub & Approval CMS:** Layout หน้าแรก, `quick_links`, `news`, `events` (ปฏิทิน), `members`, `privacy`, หน้า `/admin` + ระบบ Roles + Approval Workflow + Audit Log + อัปโหลดรูป WebP
-- **Phase 2 — Student Verification & Interactive Core:** นำเข้า `students` (CSV), ระบบยืนยันตัวตนฝั่ง Server, `feedback_tickets` (แจ้งปัญหา + เช็ก Ticket), `polls` (โหวตลับ 1 คน 1 สิทธิ์)
-- **Phase 3 — Information Modules:** `camps` (รวมข่าวค่าย), `map` (แผนที่ตึก/ห้องค้นหาได้), `portfolios` (คลังพอร์ตรุ่นพี่ + เช็กความยินยอม PDPA)
-- **Phase 4 — QR Borrowing:** `borrow_items` + พิมพ์แผ่น QR, สแกนยืม–คืนผ่านกล้องมือถือในเว็บ, ประวัติยืม–คืน และรายการค้างคืนใน `/admin`
-
----
-
-## 12. การป้องกันข้อจำกัด Free Tier & แผนส่งต่อรุ่น (Handover)
-
-| ความเสี่ยง | วิธีรับมือตั้งแต่ฐาน |
+| ความเสี่ยง | แนวทางรับมือในระบบปัจจุบัน |
 | :--- | :--- |
-| **Supabase Free Tier พัก (Pause) หลังไม่มีการใช้งาน ~7 วัน** | ตั้ง GitHub Actions (`keepalive.yml`) ยิง `GET /api/health` (ซึ่ง query DB เบาๆ 1 แถว) ทุก 3 วัน |
-| **Storage 1 GB / Egress เต็มเร็ว** | บีบอัดรูปเป็น WebP ฝั่งเบราว์เซอร์ก่อนอัปโหลด + ไฟล์ PDF พอร์ตใหญ่ๆ ให้แปะลิงก์ Google Drive |
-| **ส่งต่อรุ่นแล้วโค้ด/เว็บหาย** | ย้าย GitHub repo `ssm.studentcouncil` เข้า **GitHub Organization** และใช้อีเมลกลางของสภา (ไม่ใช่เมลส่วนตัว) เป็น Owner ของ Vercel + Supabase |
-| **เปลี่ยนปีการศึกษาแล้วข้อมูลปนกัน** | ใช้ตาราง `academic_years` แยกข้อมูลเก่าเป็น `archived` แต่ยังเปิดดูทำเนียบ/ข่าวปีเก่าได้ |
-| **ลืมสำรองข้อมูล** | มีปุ่ม/Checklist ให้ `super_admin` Export ตารางสำคัญ (CSV/JSON) ทุกสิ้นเทอม |
-
----
-
-## 13. คำถามที่ต้องเคาะเพิ่มก่อนเริ่ม Phase 0 (เขียนโค้ด)
-
-1. **ฟีเจอร์เพิ่มเติม** — มีโมดูลไหนอีกไหมที่ตั้งใจจะเพิ่มนอกเหนือจาก 10 ฟีเจอร์ด้านบน?
-2. **วิธีตรวจตัวตนนักเรียน (`students`)** — ทางโรงเรียนสะดวกให้ใช้ข้อมูลชุดไหนเป็นตัวจับคู่? (เช่น `เลขประจำตัวนักเรียน + วันเดือนปีเกิด` หรือ `เลขประจำตัว + รหัสยืนยันที่แจกให้` หรือ `อีเมลโรงเรียน`)
-3. **การแสดงผลเรื่องร้องเรียน (`/feedback`)** — บังคับยืนยันตัวตนทุกเคสไหม หรือให้เลือกส่งแบบไม่แสดงชื่อได้ (โดยยังมี/ไม่มีรหัส Ticket ติดตามสถานะ)?
-4. **การยืนยันเจ้าของพอร์ตรุ่นพี่ (`/portfolios`)** — ให้รุ่นพี่แปะลิงก์ Google Drive/Canva เป็นหลักเพื่อประหยัดพื้นที่ Storage ใช่ไหม?
-5. **การอนุมัติ (`/admin/approvals`)** — ใครบ้างที่ถือสิทธิ์ `approver` (เช่น ประธาน + รอง + ครูที่ปรึกษา) และ `quick_links` / `borrow` ต้องผ่านการอนุมัติด้วยหรือไม่?
-6. **ชื่อ/โดเมนเริ่มต้นบน Vercel** — อยากใช้ชื่อโปรเจกต์ว่าอะไร (เช่น `ssm-studentcouncil`)?
-
----
-
-## 14. ขั้นตอนตั้งค่า GitHub & Vercel (สรุปสั้นๆ ไว้ใช้ตอนพร้อม)
-
-1. เชื่อมโค้ดในเครื่องเข้ากับ `https://github.com/appolluxx/ssm.studentcouncil.git` (แนะนำสร้าง branch `main` และ `dev`)
-2. สร้างโปรเจกต์ฟรีบน [Supabase](https://supabase.com) (เลือก Region: **Singapore `ap-southeast-1`** เพื่อความเร็วในไทย)
-3. สร้างโปรเจกต์ฟรีบน [Vercel](https://vercel.com) เชื่อมกับ GitHub repo นี้ และใส่ Environment Variables จากข้อ 10
-4. เมื่อเว็บพร้อมเปิดใช้จริง ให้ฝ่ายไอทีโรงเรียนเพิ่ม DNS Record:
-   - Type: `CNAME`
-   - Name: `council` (สำหรับ `council.surasak.ac.th`)
-   - Value: ค่าที่ Vercel แสดงให้ตอนเพิ่ม Custom Domain
-   - *ไม่กระทบเว็บไซต์หลักหรือเซิร์ฟเวอร์โรงเรียน*
+| **Supabase Free Tier พัก (Pause) หลังไม่มีการใช้งาน ~7 วัน** | Workflow `.github/workflows/keepalive.yml` ยิง `GET /api/health` พร้อม `Authorization: Bearer <CRON_SECRET>` ทุก 3 วัน |
+| **Storage 1 GB / Egress เต็มเร็ว** | บีบอัดภาพข่าวเป็น WebP ฝั่งเบราว์เซอร์ก่อนอัปโหลด, เก็บภาพทำเนียบ 31 คนเป็น WebP ใน `public/images/members/` และรองรับลิงก์ Google Drive สำหรับพอร์ตขนาดใหญ่ |
+| **AI ภายนอกขัดข้องหรือโควตาหมด** | ลำดับ Fallback อัตโนมัติ `Groq AI (openai/gpt-oss-120b)` → `Gemini (ถ้าตั้งค่า)` → `Built-in Thai NLP` |
+| **ส่งต่อรุ่นแล้วบัญชีหรือข้อมูลสูญหาย** | ใช้บัญชีอีเมลกลางของสภาเป็น Owner ของ GitHub / Vercel / Supabase และส่งออกไฟล์สำรอง `.json` ทุกสิ้นปีการศึกษาผ่านแท็บ **นักเรียนและระบบ** (ตัดข้อมูลส่วนบุคคลนักเรียนและประวัติโหวตออกอัตโนมัติ) |
+| **การผูกโดเมนโรงเรียน `council.surasak.ac.th`** | ขอฝ่ายไอทีโรงเรียนเพิ่ม DNS เพียง 1 บรรทัด (`CNAME` `council` → `cname.vercel-dns.com`) ไม่กระทบเว็บไซต์หลักหรือเซิร์ฟเวอร์โรงเรียน |

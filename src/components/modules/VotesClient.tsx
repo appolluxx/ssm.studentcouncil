@@ -89,9 +89,9 @@ export function PollCard({
   }
 
   return (
-    <section className="bg-white rounded-3xl border border-[#0A0D16]/8 overflow-hidden">
+    <section className="bg-white rounded-[24px] border border-[#0A0D16]/8 overflow-hidden">
       {/* Header Band with Council Emblem */}
-      <div className="p-6 md:p-7 border-b border-[#0A0D16]/8 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+      <div className="p-4 sm:p-6 border-b border-[#0A0D16]/8 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <img
             src="/images/logo-council.png"
@@ -102,11 +102,11 @@ export function PollCard({
           />
           <div className="space-y-1">
             {isStandalone ? (
-              <h1 className="text-[22px] md:text-[26px] font-semibold text-[#0A0D16]">
+              <h1 className="text-[22px] md:text-[26px] font-semibold text-[#0A0D16] leading-tight">
                 {poll.title}
               </h1>
             ) : (
-              <h2 className="text-[20px] md:text-[22px] font-semibold text-[#0A0D16]">
+              <h2 className="text-[19px] md:text-[22px] font-semibold text-[#0A0D16] leading-tight">
                 <Link
                   href={`/votes/${poll.slug}`}
                   className="hover:text-[#0B2499] transition-colors"
@@ -128,7 +128,7 @@ export function PollCard({
             )}
           </div>
         </div>
-        <div className="shrink-0 bg-[#F5F7FA] rounded-xl px-4 py-2.5 text-left sm:text-right">
+        <div className="shrink-0 bg-[#F8F9FC] rounded-2xl border border-[#0A0D16]/6 px-4 py-2.5 text-left sm:text-right">
           <p className="text-[12px] text-[#667085]">ผู้ลงคะแนนแล้ว</p>
           <p className="font-mono text-[20px] font-semibold text-[#0B2499] tabular-nums">
             {poll.totalVotes} คน
@@ -140,7 +140,7 @@ export function PollCard({
         {/* Left: Ballot Form */}
         <form
           onSubmit={handlePrepareConfirm}
-          className="lg:col-span-7 p-6 md:p-7 space-y-5 lg:border-r border-[#0A0D16]/8"
+          className="lg:col-span-7 p-4 sm:p-6 space-y-5 lg:border-r border-[#0A0D16]/8"
         >
           <fieldset className="space-y-3" disabled={isClosed}>
             <legend className="text-[15px] font-semibold text-[#0A0D16] mb-1">
@@ -153,8 +153,8 @@ export function PollCard({
                   key={opt.id}
                   className={`flex items-start gap-3.5 p-4 rounded-2xl border cursor-pointer transition-colors duration-200 ${
                     checked
-                      ? "border-[#0B2499] bg-[#E2E8FB]/35"
-                      : "border-[#D8DEE9] bg-white hover:bg-[#F5F7FA]"
+                      ? "border-[#0B2499] bg-[#EEF3FF]/65"
+                      : "border-[#0A0D16]/8 bg-[#F8F9FC] hover:bg-[#EEF3FF]/35"
                   }`}
                 >
                   <input
@@ -227,7 +227,7 @@ export function PollCard({
               {errorMsg && (
                 <div
                   role="alert"
-                  className="p-4 rounded-xl bg-[#FDECEC] border border-[#E11D2E]/25 text-[#B51220] text-[14px] flex items-start gap-2.5"
+                  className="p-4 rounded-2xl bg-[#FDECEC] border border-[#E11D2E]/25 text-[#B51220] text-[14px] flex items-start gap-2.5"
                 >
                   <WarningCircle size={20} weight="regular" className="shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{errorMsg}</span>
@@ -237,7 +237,7 @@ export function PollCard({
               {successMsg && (
                 <div
                   role="status"
-                  className="p-4 rounded-xl bg-[#E6F6EE] border border-[#0F633A]/20 text-[#0F633A] text-[14px] flex items-start gap-2.5"
+                  className="p-4 rounded-2xl bg-[#E6F6EE] border border-[#0F633A]/20 text-[#0F633A] text-[14px] flex items-start gap-2.5"
                 >
                   <CheckCircle size={20} weight="regular" className="shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{successMsg}</span>
@@ -245,7 +245,7 @@ export function PollCard({
               )}
 
               {confirming && selectedOption ? (
-                <div className="p-4 rounded-2xl bg-[#F5F7FA] border border-[#0B2499]/25 space-y-3">
+                <div className="p-4 rounded-2xl bg-[#F8F9FC] border border-[#0B2499]/25 space-y-3">
                   <p className="text-[14px] font-semibold text-[#0A0D16]">
                     ยืนยันการลงคะแนน (แก้ไขไม่ได้หลังส่ง)
                   </p>
@@ -264,7 +264,7 @@ export function PollCard({
                       type="button"
                       disabled={submitting}
                       onClick={handleConfirmVote}
-                      className="h-11 px-5 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-60 text-white text-[14px] font-semibold transition-colors cursor-pointer"
+                      className="h-10 sm:h-11 px-5 rounded-full bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-60 text-white text-[14px] font-semibold transition-colors cursor-pointer"
                     >
                       {submitting ? "กำลังบันทึกคะแนน..." : "ยืนยันส่งคะแนนโหวต"}
                     </button>
@@ -272,7 +272,7 @@ export function PollCard({
                       type="button"
                       disabled={submitting}
                       onClick={() => setConfirming(false)}
-                      className="h-11 px-4 rounded-xl bg-white border border-[#D8DEE9] text-[#273046] text-[14px] font-medium cursor-pointer"
+                      className="h-10 sm:h-11 px-5 rounded-full bg-white border border-[#D8DEE9] hover:bg-[#F8F9FC] text-[#273046] text-[14px] font-medium transition-colors cursor-pointer"
                     >
                       กลับไปแก้ไข
                     </button>
@@ -281,7 +281,7 @@ export function PollCard({
               ) : (
                 <button
                   type="submit"
-                  className="w-full sm:w-auto h-12 px-6 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] text-white text-[15px] font-semibold transition-colors cursor-pointer"
+                  className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-full bg-[#0B2499] hover:bg-[#091D7D] text-white text-[15px] font-semibold transition-colors cursor-pointer"
                 >
                   ตรวจสอบและลงคะแนนโหวต
                 </button>
@@ -291,13 +291,13 @@ export function PollCard({
         </form>
 
         {/* Right: Live Result Tally Bars */}
-        <div className="lg:col-span-5 p-6 md:p-7 bg-[#F5F7FA]/60 space-y-5">
+        <div className="lg:col-span-5 p-4 sm:p-6 bg-[#F8F9FC] space-y-5">
           <div className="flex items-center justify-between">
             <h3 className="text-[16px] font-semibold text-[#0A0D16]">
               ผลคะแนนปัจจุบัน
             </h3>
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0F633A]">
-              <ShieldCheck size={16} weight="regular" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F6EE] text-[12px] font-semibold text-[#0F633A]">
+              <ShieldCheck size={15} weight="regular" aria-hidden="true" />
               <span>โหวตลับ</span>
             </span>
           </div>
@@ -319,7 +319,7 @@ export function PollCard({
                         {opt.votes} คะแนน ({pct}%)
                       </p>
                     </div>
-                    <div className="h-3 rounded-full bg-white border border-[#0A0D16]/8 overflow-hidden">
+                    <div className="h-3 rounded-full bg-[#E6EAF2] overflow-hidden">
                       <div
                         className="h-full rounded-full bg-[#0B2499]"
                         style={{ width: `${pct}%` }}
@@ -330,14 +330,14 @@ export function PollCard({
               })}
             </div>
           ) : (
-            <div className="p-4 rounded-xl bg-white border border-[#0A0D16]/8 text-[14px] text-[#4B5565] leading-relaxed">
+            <div className="p-4 rounded-2xl bg-white border border-[#0A0D16]/8 text-[14px] text-[#4B5565] leading-relaxed">
               {poll.resultVisibility === "after_vote"
                 ? "ผลคะแนนจะแสดงทันทีหลังจากคุณลงคะแนนโหวตเรียบร้อยแล้ว"
                 : "สภานักเรียนจะประกาศผลคะแนนอย่างเป็นทางการเมื่อปิดรับโหวต"}
             </div>
           )}
 
-          <p className="text-[13px] text-[#4B5565] leading-relaxed pt-2 border-t border-[#0A0D16]/8">
+          <p className="text-[13px] text-[#4B5565] leading-relaxed pt-3 border-t border-[#0A0D16]/8">
             ระบบจำกัดสิทธิ์ 1 รหัสนักเรียนต่อ 1 ครั้ง และแยกตารางผู้ใช้สิทธิ์ออกจากบัตรลงคะแนนโดยสมบูรณ์
           </p>
         </div>
@@ -348,18 +348,18 @@ export function PollCard({
 
 export function VotesClient({ initialPolls }: { initialPolls: PollItem[] }) {
   return (
-    <div className="max-w-[1120px] mx-auto px-4 md:px-6 py-8 space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-[28px] font-semibold text-[#0A0D16]">
+    <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-5 md:py-8 space-y-5 md:space-y-6">
+      <div className="bg-white rounded-[24px] border border-[#0A0D16]/8 p-4 sm:p-6 space-y-1.5">
+        <h1 className="text-[24px] md:text-[28px] font-semibold text-[#0A0D16] leading-tight">
           ระบบโหวตออนไลน์สภานักเรียน
         </h1>
-        <p className="text-[15px] text-[#4B5565]">
+        <p className="text-[14px] md:text-[15px] text-[#4B5565] leading-relaxed">
           มีส่วนร่วมตัดสินใจกิจกรรมโรงเรียนอย่างโปร่งใส ตรวจสอบสิทธิ์ฝั่งเซิร์ฟเวอร์และเก็บคะแนนแบบโหวตลับ
         </p>
       </div>
 
       {initialPolls.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#0A0D16]/8 p-10 text-center space-y-2">
+        <div className="bg-white rounded-[24px] border border-[#0A0D16]/8 p-8 sm:p-10 text-center space-y-2">
           <p className="text-[16px] font-semibold text-[#0A0D16]">
             ยังไม่มีรายการโหวตที่เปิดอยู่ขณะนี้
           </p>
@@ -368,7 +368,7 @@ export function VotesClient({ initialPolls }: { initialPolls: PollItem[] }) {
           </p>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5 md:space-y-6">
           {initialPolls.map((poll) => (
             <PollCard key={poll.id} initialPoll={poll} />
           ))}

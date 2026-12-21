@@ -236,6 +236,7 @@ export interface MemberItem {
   position: string;
   department: string;
   tier: MemberTier;
+  photoUrl?: string;
   sortOrder: number;
   status: ContentStatus;
 }

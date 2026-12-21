@@ -24,6 +24,7 @@ next-env.d.ts
 .agents/
 skills-lock.json
 .data/
+public/uploads/
 
 # Logs & OS files
 npm-debug.log*

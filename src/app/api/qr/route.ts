@@ -6,14 +6,11 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code")?.trim();
   const pathParam = searchParams.get("path")?.trim();
   const baseUrl = getSiteUrl().replace(/\/$/, "");
 
-  let targetUrl = `${baseUrl}/borrow`;
-  if (code && /^[A-Za-z0-9_-]{2,32}$/.test(code)) {
-    targetUrl = `${baseUrl}/borrow?code=${encodeURIComponent(code.toUpperCase())}`;
-  } else if (pathParam && pathParam.startsWith("/") && !pathParam.startsWith("//")) {
+  let targetUrl = baseUrl;
+  if (pathParam && pathParam.startsWith("/") && !pathParam.startsWith("//")) {
     targetUrl = `${baseUrl}${pathParam}`;
   }
 

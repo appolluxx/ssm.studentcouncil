@@ -134,21 +134,21 @@ export function FeedbackClient() {
   }
 
   return (
-    <div className="max-w-[1120px] mx-auto px-4 md:px-6 py-8 space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-[28px] font-semibold text-[#0A0D16]">
+    <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-5 md:py-8 space-y-5 md:space-y-6">
+      <div className="bg-white rounded-[24px] border border-[#0A0D16]/8 p-4 sm:p-6 space-y-1.5">
+        <h1 className="text-[24px] md:text-[28px] font-semibold text-[#0A0D16] leading-tight">
           แจ้งปัญหาและข้อเสนอแนะถึงสภา
         </h1>
-        <p className="text-[15px] text-[#4B5565]">
+        <p className="text-[14px] md:text-[15px] text-[#4B5565] leading-relaxed">
           ส่งข้อเสนอแนะหรือแจ้งจุดชำรุดในโรงเรียนได้โดยไม่ต้องเปิดเผยชื่อ พร้อมแนบภาพและรับรหัสติดตามสถานะ
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6 items-start">
         {/* Left: Submit New Ticket */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-7 bg-white rounded-2xl border border-[#0A0D16]/8 p-6 space-y-4"
+          className="lg:col-span-7 bg-white rounded-[24px] border border-[#0A0D16]/8 p-4 sm:p-6 space-y-4"
         >
           <h2 className="text-[18px] font-semibold text-[#0A0D16]">
             ส่งเรื่องใหม่ถึงคณะกรรมการสภานักเรียน
@@ -235,7 +235,7 @@ export function FeedbackClient() {
           {/* Optional WebP Photo Attachment */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#F5F7FA] hover:bg-[#E2E8FB] text-[#0B2499] text-[13px] font-semibold cursor-pointer transition-colors">
+              <label className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-[#F8F9FC] hover:bg-[#E2E8FB] border border-[#0A0D16]/8 text-[#0B2499] text-[13px] font-semibold cursor-pointer transition-colors">
                 <ImageIcon size={16} aria-hidden="true" />
                 <span>แนบภาพประกอบ (ไม่บังคับ)</span>
                 <input
@@ -246,7 +246,7 @@ export function FeedbackClient() {
                 />
               </label>
               {attachmentMeta && (
-                <span className="text-[12px] text-[#0F633A] font-medium">
+                <span className="text-[12px] text-[#0F633A] font-medium tabular-nums">
                   {attachmentMeta}
                 </span>
               )}
@@ -268,7 +268,7 @@ export function FeedbackClient() {
               <img
                 src={attachmentUrl}
                 alt="ภาพประกอบที่แนบ"
-                className="w-36 h-24 object-cover rounded-xl border border-[#0A0D16]/10"
+                className="w-36 h-24 object-cover rounded-2xl border border-[#0A0D16]/10"
               />
             )}
           </div>
@@ -309,7 +309,7 @@ export function FeedbackClient() {
           {submitError && (
             <div
               role="alert"
-              className="p-3.5 rounded-xl bg-[#FDECEC] border border-[#E11D2E]/25 text-[#B51220] text-[14px] flex items-start gap-2"
+              className="p-3.5 rounded-2xl bg-[#FDECEC] border border-[#E11D2E]/25 text-[#B51220] text-[14px] flex items-start gap-2"
             >
               <WarningCircle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
               <span>{submitError}</span>
@@ -319,7 +319,7 @@ export function FeedbackClient() {
           {createdTicket && (
             <div
               role="status"
-              className="p-4 rounded-2xl bg-[#E6F6EE] border border-[#0F633A]/20 text-[#0F633A] space-y-2.5"
+              className="p-4 rounded-2xl bg-[#E6F6EE] border border-[#0F633A]/20 text-[#0F633A] space-y-3"
             >
               <div className="flex items-start gap-2">
                 <CheckCircle size={20} className="shrink-0 mt-0.5" aria-hidden="true" />
@@ -333,13 +333,13 @@ export function FeedbackClient() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="font-mono text-[18px] font-semibold px-3.5 py-1.5 rounded-lg bg-white text-[#0A0D16] tabular-nums">
+                <span className="font-mono text-[16px] sm:text-[18px] font-semibold px-4 py-1.5 rounded-full bg-white text-[#0A0D16] tabular-nums">
                   {createdTicket.ticketCode}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopyCode(createdTicket.ticketCode)}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white text-[#0A0D16] text-[13px] font-medium border border-[#0F633A]/20 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white text-[#0A0D16] text-[13px] font-medium border border-[#0F633A]/20 hover:bg-[#F8F9FC] transition-colors cursor-pointer"
                 >
                   <Copy size={15} aria-hidden="true" />
                   <span>{copied ? "คัดลอกแล้ว" : "คัดลอกรหัส"}</span>
@@ -347,7 +347,7 @@ export function FeedbackClient() {
                 <button
                   type="button"
                   onClick={() => runLookup(createdTicket.ticketCode)}
-                  className="h-9 px-3 rounded-lg bg-[#0F633A] text-white text-[13px] font-semibold cursor-pointer"
+                  className="h-9 px-4 rounded-full bg-[#0F633A] hover:bg-[#0B4F2E] text-white text-[13px] font-semibold transition-colors cursor-pointer"
                 >
                   ตรวจสอบสถานะรหัสนี้
                 </button>
@@ -359,7 +359,7 @@ export function FeedbackClient() {
             <button
               type="submit"
               disabled={submitting}
-              className="h-12 px-6 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-60 text-white text-[15px] font-semibold transition-colors cursor-pointer"
+              className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-full bg-[#0B2499] hover:bg-[#091D7D] disabled:opacity-60 text-white text-[15px] font-semibold transition-colors cursor-pointer"
             >
               {submitting ? "กำลังส่งเรื่อง..." : "ส่งเรื่องถึงสภานักเรียน"}
             </button>
@@ -367,12 +367,12 @@ export function FeedbackClient() {
         </form>
 
         {/* Right: Ticket Status Lookup */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-[#0A0D16]/8 p-6 space-y-5">
+        <div className="lg:col-span-5 bg-white rounded-[24px] border border-[#0A0D16]/8 p-4 sm:p-6 space-y-4 sm:space-y-5">
           <div className="space-y-1">
             <h2 className="text-[18px] font-semibold text-[#0A0D16]">
               ติดตามสถานะเรื่อง
             </h2>
-            <p className="text-[14px] text-[#4B5565]">
+            <p className="text-[14px] text-[#4B5565] leading-relaxed">
               กรอกรหัสติดตามที่ได้รับหลังส่งเรื่องเพื่อดูความคืบหน้าและคำตอบจากสภา
             </p>
           </div>
@@ -388,7 +388,7 @@ export function FeedbackClient() {
               <MagnifyingGlass
                 size={18}
                 aria-hidden="true"
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#667085]"
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#667085]"
               />
               <label htmlFor="lookup-ticket-code" className="sr-only">
                 รหัสติดตามเรื่อง
@@ -399,13 +399,13 @@ export function FeedbackClient() {
                 value={lookupCode}
                 onChange={(e) => setLookupCode(e.target.value)}
                 placeholder="กรอกรหัส เช่น SSM1001"
-                className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-[#D8DEE9] font-mono text-[14px] text-[#0A0D16] uppercase placeholder:normal-case placeholder:font-sans placeholder:text-[#667085]"
+                className="w-full h-11 pl-11 pr-4 rounded-full bg-[#F8F9FC] focus:bg-white border border-[#D8DEE9] font-mono tabular-nums text-[14px] text-[#0A0D16] uppercase placeholder:normal-case placeholder:font-sans placeholder:text-[#667085] transition-colors"
               />
             </div>
             <button
               type="submit"
               disabled={searching}
-              className="h-11 px-4 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] text-white text-[14px] font-semibold shrink-0 cursor-pointer"
+              className="h-11 px-5 rounded-full bg-[#0B2499] hover:bg-[#091D7D] text-white text-[14px] font-semibold shrink-0 transition-colors cursor-pointer"
             >
               {searching ? "ค้นหา..." : "ตรวจสอบ"}
             </button>
@@ -419,7 +419,7 @@ export function FeedbackClient() {
                 setLookupCode("SSM1001");
                 runLookup("SSM1001");
               }}
-              className="font-mono text-[#0B2499] font-semibold hover:underline cursor-pointer"
+              className="font-mono tabular-nums text-[#0B2499] font-semibold hover:underline cursor-pointer"
             >
               SSM1001
             </button>
@@ -428,20 +428,20 @@ export function FeedbackClient() {
           {lookupError && (
             <div
               role="alert"
-              className="p-3.5 rounded-xl bg-[#FDECEC] text-[#B51220] text-[14px]"
+              className="p-3.5 rounded-2xl bg-[#FDECEC] border border-[#E11D2E]/25 text-[#B51220] text-[14px]"
             >
               {lookupError}
             </div>
           )}
 
           {foundTicket && (
-            <div className="p-5 rounded-2xl bg-[#F5F7FA] space-y-3">
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/6 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[14px] font-semibold text-[#0A0D16] tabular-nums">
                   {foundTicket.ticketCode}
                 </span>
                 <span
-                  className={`px-2.5 py-1 rounded-lg text-[12px] font-semibold ${
+                  className={`px-3 py-1 rounded-full text-[12px] font-semibold ${
                     STATUS_LABEL[foundTicket.status].classes
                   }`}
                 >
@@ -468,7 +468,7 @@ export function FeedbackClient() {
                   <img
                     src={foundTicket.attachmentUrl}
                     alt="ภาพประกอบเรื่องที่แจ้ง"
-                    className="mt-2 w-40 h-28 object-cover rounded-xl border border-[#0A0D16]/10"
+                    className="mt-2 w-40 h-28 object-cover rounded-2xl border border-[#0A0D16]/10"
                   />
                 )}
               </div>

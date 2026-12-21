@@ -4,7 +4,7 @@ import { SITE_IDENTITY } from "@/lib/data/seed-data";
 export function SiteFooter() {
   return (
     <footer className="bg-white border-t border-[#0A0D16]/8 mt-auto mb-16 md:mb-0">
-      <div className="max-w-[1120px] mx-auto px-4 md:px-6 py-10">
+      <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-[#0A0D16]/8">
           {/* Brand Column with both official emblems */}
           <div className="md:col-span-5 space-y-3">
@@ -36,6 +36,9 @@ export function SiteFooter() {
               รุ่นที่ {SITE_IDENTITY.generation} ปีการศึกษา{" "}
               {SITE_IDENTITY.academicYearBe} สื่อกลางรับฟังความคิดเห็นและบริการนักเรียน
             </p>
+            <p className="text-[12px] text-[#667085] leading-relaxed max-w-md">
+              54 ถนน วิภาวดีรังสิต แขวงรัชดาภิเษก เขตดินแดง กรุงเทพมหานคร 10400
+            </p>
           </div>
 
           {/* Portal Links */}
@@ -65,8 +68,13 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/borrow" className="hover:text-[#0B2499] transition-colors">
-                  ยืมคืนอุปกรณ์ QR
+                <Link href="/houses" className="hover:text-[#0B2499] transition-colors">
+                  คณะสีทั้ง 5 คณะ
+                </Link>
+              </li>
+              <li>
+                <Link href="/portfolios" className="hover:text-[#0B2499] transition-colors">
+                  คลังพอร์ตรุ่นพี่
                 </Link>
               </li>
               <li>
@@ -84,6 +92,11 @@ export function SiteFooter() {
                   ทำเนียบ ก.น. รุ่นที่ 55
                 </Link>
               </li>
+              <li>
+                <Link href="/about" className="hover:text-[#0B2499] transition-colors">
+                  ข้อมูลสภานักเรียน
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -96,6 +109,7 @@ export function SiteFooter() {
               <li>Instagram {SITE_IDENTITY.instagram}</li>
               <li>TikTok {SITE_IDENTITY.tiktok}</li>
               <li>Facebook {SITE_IDENTITY.facebook}</li>
+              <li className="font-mono text-[13px]">ssm.studencouncil@gmail.com</li>
               <li className="pt-1">
                 <Link
                   href="/privacy"

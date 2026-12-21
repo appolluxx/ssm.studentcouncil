@@ -4,9 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Briefcase,
-  CalendarBlank,
-  CaretRight,
-  ClipboardText,
+  CheckSquareOffset,
   CreditCard,
   Globe,
   GraduationCap,
@@ -14,7 +12,6 @@ import {
   MagnifyingGlass,
   MapPin,
   MegaphoneSimple,
-  QrCode,
   Tent,
   Users,
   UsersThree,
@@ -41,52 +38,84 @@ interface HomeClientProps {
   instagramUsername: string;
   upcomingEvents: EventItem[];
   activePollCount: number;
-  availableBorrowCount: number;
 }
 
-const SERVICE_LINKS = [
+const THAI_MONTHS_SHORT = [
+  "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+  "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+];
+
+const HOUSE_TILES = [
   {
-    href: "/borrow",
-    title: "ยืมคืนอุปกรณ์ QR",
-    subtitle: "ร่มและอุปกรณ์กีฬา",
-    icon: QrCode,
+    id: "surasee",
+    name: "คณะสุรสีห์",
+    colorName: "สีม่วง",
+    rooms: "16 ห้อง",
+    bg: "#EDE7FE",
+    ink: "#4C1D95",
+    badge: "#DDD2FD",
   },
   {
-    href: "/map",
-    title: "แผนที่อาคารเรียน",
-    subtitle: "ค้นหาห้องและอาคาร",
-    icon: MapPin,
+    id: "rapeepat",
+    name: "คณะรพีพัฒน์",
+    colorName: "สีชมพู",
+    rooms: "17 ห้อง",
+    bg: "#FCE4F0",
+    ink: "#9D174D",
+    badge: "#F9CBE2",
   },
   {
-    href: "/portfolios",
-    title: "คลังพอร์ตรุ่นพี่",
-    subtitle: "ตัวอย่างยื่นมหาวิทยาลัย",
-    icon: Briefcase,
+    id: "sakthamrong",
+    name: "คณะศักดิ์ธำรง",
+    colorName: "สีเขียว",
+    rooms: "16 ห้อง",
+    bg: "#E3F9EC",
+    ink: "#14532D",
+    badge: "#C5F1D8",
   },
   {
-    href: "/camps",
-    title: "ค่ายและกิจกรรม",
-    subtitle: "ค่ายภายในและแข่งขัน",
-    icon: Tent,
+    id: "monpakdee",
+    name: "คณะมนภักดี",
+    colorName: "สีแสด",
+    rooms: "15 ห้อง",
+    bg: "#FFEBD9",
+    ink: "#9A3412",
+    badge: "#FFD8B6",
   },
   {
-    href: "/members",
-    title: "ทำเนียบ ก.น. รุ่นที่ 55",
-    subtitle: "โครงสร้างคณะกรรมการ",
-    icon: UsersThree,
-  },
-  {
-    href: "/links",
-    title: "ศูนย์รวมลิงก์โรงเรียน",
-    subtitle: "รวมทุกระบบและโซเชียล",
-    icon: LinkSimple,
+    id: "treejongrak",
+    name: "คณะตรีจงรักษ์",
+    colorName: "สีฟ้า",
+    rooms: "16 ห้อง",
+    bg: "#E0F2FE",
+    ink: "#075985",
+    badge: "#BAE6FD",
   },
 ] as const;
 
-function renderTimelineIcon(icon: TimelineStep["icon"]) {
-  if (icon === "calendar") return <CalendarBlank size={20} weight="regular" aria-hidden="true" />;
-  if (icon === "clipboard") return <ClipboardText size={20} weight="regular" aria-hidden="true" />;
-  return <MegaphoneSimple size={20} weight="regular" aria-hidden="true" />;
+const SERVICE_SHORTCUTS = [
+  { href: "/map", title: "แผนที่อาคาร", icon: MapPin },
+  { href: "/portfolios", title: "พอร์ตรุ่นพี่", icon: Briefcase },
+  { href: "/camps", title: "ค่ายและกิจกรรม", icon: Tent },
+  { href: "/members", title: "ทำเนียบ ก.น. 55", icon: UsersThree },
+  { href: "/votes", title: "ระบบโหวต", icon: CheckSquareOffset },
+  { href: "/links", title: "ลิงก์โรงเรียน", icon: LinkSimple },
+] as const;
+
+function formatThaiShortDate(dateIso: string): string {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  if (!y || !m || !d) return dateIso;
+  return `${d} ${THAI_MONTHS_SHORT[m - 1] || ""} ${y + 543}`;
+}
+
+function getEventSurface(category: string): { bg: string; badgeBg: string; badgeInk: string } {
+  if (category.includes("สอบ") || category.includes("วิชาการ")) {
+    return { bg: "#FEF2F4", badgeBg: "#FCE2E7", badgeInk: "#9F1239" };
+  }
+  if (category.includes("หยุด") || category.includes("สำคัญ")) {
+    return { bg: "#FEF9E7", badgeBg: "#FDEFB8", badgeInk: "#854D0E" };
+  }
+  return { bg: "#EEF3FF", badgeBg: "#DCE6FF", badgeInk: "#0B2499" };
 }
 
 function renderSchoolIcon(icon: SchoolQuickLink["icon"]) {
@@ -99,7 +128,6 @@ function renderSchoolIcon(icon: SchoolQuickLink["icon"]) {
 export function HomeClient({
   identity,
   settings,
-  timeline,
   schoolLinks,
   projects,
   news,
@@ -107,10 +135,25 @@ export function HomeClient({
   instagramUsername,
   upcomingEvents,
   activePollCount,
-  availableBorrowCount,
 }: HomeClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("ทั้งหมด");
+
+  const today = new Date();
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const todayLabel = formatThaiShortDate(todayIso);
+
+  const nextEvent = useMemo(() => {
+    const future = upcomingEvents.find((ev) => ev.dateIso >= todayIso);
+    return future || upcomingEvents[0] || null;
+  }, [upcomingEvents, todayIso]);
+
+  const daysUntilNext = useMemo(() => {
+    if (!nextEvent) return null;
+    const t0 = new Date(`${todayIso}T00:00:00Z`).getTime();
+    const t1 = new Date(`${nextEvent.dateIso}T00:00:00Z`).getTime();
+    return Math.round((t1 - t0) / (1000 * 60 * 60 * 24));
+  }, [nextEvent, todayIso]);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(news.map((item) => item.category)));
@@ -132,8 +175,8 @@ export function HomeClient({
   }, [news, searchQuery, activeCategory]);
 
   return (
-    <div className="max-w-[1120px] mx-auto px-4 md:px-6 pt-5 md:pt-7 space-y-8 md:space-y-10">
-      {/* Optional Admin-Controlled Urgent Announcement Strip */}
+    <div className="max-w-[1160px] mx-auto px-4 md:px-6 pt-4 md:pt-7 space-y-5 md:space-y-8">
+      {/* Optional Urgent Banner */}
       {settings.urgentBannerEnabled && settings.urgentBannerText.trim() && (
         <div
           role="region"
@@ -161,309 +204,284 @@ export function HomeClient({
       )}
 
       {/* ================================================================
-          BAND 1: MODERN VARSITY DUOTONE ROYAL-BLUE HERO
+          EDUCATION HUB APP SURFACE (WHITE APP SHELL — INSPIRED BY REF 1-2)
          ================================================================ */}
       <section
-        aria-label="แบนเนอร์หลักสภานักเรียน"
-        className="relative overflow-hidden rounded-3xl varsity-hero-surface text-white border border-[#071661]"
+        aria-label="ภาพรวมสภานักเรียนโรงเรียนสุรศักดิ์มนตรี"
+        className="bg-white rounded-[24px] border border-[#0A0D16]/8 p-4 sm:p-6 md:p-7 space-y-4 md:space-y-6"
       >
-        <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 items-end gap-4 md:gap-6 px-6 pt-7 pb-0 md:px-10 md:pt-9">
-          {/* Left Content Column */}
-          <div className="md:col-span-7 pb-6 md:pb-9 space-y-5">
-            {/* Single Signature White Pill Capsule */}
-            <div className="inline-flex items-center gap-2.5 bg-white text-[#0B2499] rounded-full px-4 py-1.5 text-[13px] font-semibold">
-              <img
-                src="/images/logo-council.png"
-                alt=""
-                aria-hidden="true"
-                width={20}
-                height={20}
-                className="w-5 h-5 object-contain"
-              />
-              <span>{settings.heroPillText}</span>
-            </div>
-
-            {/* Editorial Headline framed by Dot-Capped White Lines */}
-            <div className="max-w-[500px] space-y-3">
-              <div className="flex items-center" aria-hidden="true">
-                <span className="w-2 h-2 rounded-full bg-white shrink-0" />
-                <span className="h-[1.5px] flex-1 bg-white/85" />
-                <span className="w-2 h-2 rounded-full bg-white shrink-0" />
-              </div>
-
-              <h1 className="text-[34px] sm:text-[42px] lg:text-[52px] font-bold tracking-tight leading-[1.08] text-white">
-                {settings.heroTitle}
-              </h1>
-
-              <div className="flex items-center" aria-hidden="true">
-                <span className="w-2 h-2 rounded-full bg-white shrink-0" />
-                <span className="h-[1.5px] flex-1 bg-white/85" />
-                <span className="w-2 h-2 rounded-full bg-white shrink-0" />
-              </div>
-            </div>
-
-            <p className="text-[15px] md:text-[16px] text-white/90 max-w-[480px] leading-relaxed">
-              {settings.heroSubtitle}
-            </p>
-
-            {/* Single Dominant Primary CTA (Varsity Gold) + Calm Secondary Action */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href={settings.heroPrimaryCtaHref || "/votes"}
-                className="inline-flex items-center justify-center min-h-[44px] px-6 rounded-xl bg-[#F5C400] hover:bg-[#D4A900] text-[#0A0D16] text-[15px] font-semibold transition-colors duration-200"
-              >
-                {settings.heroPrimaryCtaLabel || "โหวตเสื้อกีฬาคณะสี"}
-              </Link>
-              <Link
-                href="/feedback"
-                className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-xl bg-white/12 hover:bg-white/20 text-white border border-white/25 text-[15px] font-medium transition-colors duration-200"
-              >
-                แจ้งปัญหาถึงสภา
-              </Link>
-            </div>
+        {/* Top Overview Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#0A0D16]/6">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1 className="text-[26px] md:text-[30px] font-semibold text-[#0A0D16] leading-tight">
+              ภาพรวมสภานักเรียน
+            </h1>
+            <span className="text-[16px] md:text-[18px] font-medium text-[#667085] tabular-nums">
+              {todayLabel}
+            </span>
           </div>
 
-          {/* Right Portrait Column — Uncropped 3-Student Blazers Portrait blended seamlessly */}
-          <div className="md:col-span-5 flex justify-center md:justify-end self-end">
-            <img
-              src={settings.heroPortraitUrl || "/images/hero-blazers.webp"}
-              alt="คณะกรรมการสภานักเรียนโรงเรียนสุรศักดิ์มนตรี"
-              width={360}
-              height={420}
-              className="w-[260px] sm:w-[290px] md:w-full max-w-[330px] aspect-[4/4.6] object-cover object-top hero-portrait-mask"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ================================================================
-          BAND 2: OPTIONAL 3-STEP HORIZONTAL CHEVRON TIMELINE
-         ================================================================ */}
-      {timeline.length > 0 && (
-        <section
-          aria-label="กำหนดการสำคัญของสภานักเรียน"
-          className="bg-white rounded-2xl border border-[#0A0D16]/8 px-5 py-5 md:px-7 md:py-6"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-[#0A0D16]/8">
-            <h2 className="text-[18px] font-semibold text-[#0A0D16]">
-              {settings.timelineTitle}
-            </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            {nextEvent && (
+              <Link
+                href="/calendar"
+                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-[#FEF2F4] text-[#9F1239] text-[12px] font-semibold hover:bg-[#FCE2E7] transition-colors"
+              >
+                <span className="truncate max-w-[210px]">{nextEvent.title}</span>
+                <span className="font-mono tabular-nums shrink-0">
+                  {daysUntilNext === 0
+                    ? "วันนี้"
+                    : daysUntilNext !== null && daysUntilNext > 0
+                      ? `อีก ${daysUntilNext} วัน`
+                      : formatThaiShortDate(nextEvent.dateIso)}
+                </span>
+              </Link>
+            )}
             <Link
-              href="/calendar"
-              className="text-[14px] font-medium text-[#0B2499] hover:underline"
+              href="/feedback"
+              className="inline-flex items-center justify-center h-9 px-4 rounded-full bg-[#0B2499] hover:bg-[#091D7D] text-white text-[13px] font-semibold transition-colors"
             >
-              ดูปฏิทินกิจกรรมทั้งหมด
+              แจ้งปัญหาถึงสภา
             </Link>
           </div>
+        </div>
 
-          <ol className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-4">
-            {timeline.map((step, index) => (
-              <li key={step.id} className="contents">
-                <div className="flex items-center gap-3.5 py-1">
-                  <div className="w-11 h-11 rounded-xl bg-[#F5F7FA] border border-[#0A0D16]/8 text-[#0B2499] flex items-center justify-center shrink-0">
-                    {renderTimelineIcon(step.icon)}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-semibold text-[#0A0D16]">
-                      {step.title}
-                    </p>
-                    <p className="text-[13px] font-mono text-[#4B5565] tabular-nums">
-                      {step.dateLabel}
-                    </p>
-                  </div>
-                </div>
-                {index < timeline.length - 1 && (
-                  <div
-                    aria-hidden="true"
-                    className="hidden md:flex items-center justify-center text-[#0B2499]/50 px-1"
-                  >
-                    <CaretRight size={22} weight="regular" />
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {/* ================================================================
-          BAND 3: ASYMMETRIC BENTO — SERVICES (LEFT) + SCHOOL SYSTEMS & SPLIT QR (RIGHT)
-         ================================================================ */}
-      <section
-        aria-label="บริการนักเรียนและระบบโรงเรียน"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6"
-      >
-        {/* Left: Student Council Services */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-[#0A0D16]/8 p-5 md:p-6 flex flex-col justify-between gap-6">
-          <div className="space-y-4">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 className="text-[18px] font-semibold text-[#0A0D16]">
-                บริการนักเรียน
+        {/* Main 2-Column Education Hub Workspace */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT COLUMN (5 cols): Live Campus Schedule Timeline */}
+          <div className="lg:col-span-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold text-[#0A0D16]">
+                กำหนดการโรงเรียนล่าสุด
               </h2>
-              <span className="text-[13px] font-mono text-[#4B5565] tabular-nums">
-                พร้อมยืม {availableBorrowCount} รายการ
+              <Link
+                href="/calendar"
+                className="text-[13px] font-medium text-[#0B2499] hover:underline"
+              >
+                เปิดปฏิทินทั้งหมด
+              </Link>
+            </div>
+
+            {/* Today Time Indicator Line (Education Hub Signature) */}
+            <div className="flex items-center gap-2.5 py-1">
+              <span className="font-mono text-[12px] font-semibold text-[#0B2499] tabular-nums shrink-0">
+                วันนี้
+              </span>
+              <span className="w-2 h-2 rounded-full bg-[#0B2499] shrink-0" />
+              <span className="h-[1.5px] flex-1 bg-[#0B2499]" />
+              <span className="font-mono text-[11px] text-[#667085] tabular-nums shrink-0">
+                {todayLabel}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {SERVICE_LINKS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="flex items-center gap-3.5 p-3.5 rounded-xl bg-[#F5F7FA] hover:bg-[#E2E8FB]/55 transition-colors duration-200 min-h-[64px]"
-                  >
-                    <div className="w-10 h-10 rounded-lg bg-white border border-[#0A0D16]/8 text-[#0B2499] flex items-center justify-center shrink-0">
-                      <Icon size={18} weight="regular" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[15px] font-semibold text-[#0A0D16] truncate">
-                        {item.title}
-                      </p>
-                      <p className="text-[13px] text-[#4B5565] truncate">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+            {upcomingEvents.length === 0 ? (
+              <div className="rounded-2xl bg-[#F8F9FC] p-6 text-center space-y-2">
+                <p className="text-[14px] font-semibold text-[#0A0D16]">
+                  ยังไม่มีกำหนดการใหม่ในช่วงนี้
+                </p>
+                <p className="text-[13px] text-[#667085]">
+                  ระบบ AI จะอัปเดตกำหนดการจาก Instagram ให้อัตโนมัติเมื่อมีโพสต์ใหม่
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {upcomingEvents.map((ev) => {
+                  const style = getEventSurface(ev.category);
+                  const isToday = ev.dateIso === todayIso;
+                  return (
+                    <Link
+                      key={ev.id}
+                      href="/calendar"
+                      className="block rounded-2xl p-3.5 sm:p-4 transition-opacity hover:opacity-90"
+                      style={{ backgroundColor: style.bg }}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <p className="font-mono text-[12px] text-[#4B5565] tabular-nums">
+                            {formatThaiShortDate(ev.dateIso)} {ev.timeLabel !== "ตลอดวัน" ? `${ev.timeLabel} น.` : "ตลอดวัน"}
+                          </p>
+                          <p className="text-[15px] font-semibold text-[#0A0D16] leading-snug">
+                            {ev.title}
+                          </p>
+                          <p className="text-[12px] text-[#4B5565] truncate">
+                            {ev.location}
+                          </p>
+                        </div>
+                        <span
+                          className="text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0"
+                          style={{
+                            backgroundColor: isToday ? "#F5C400" : style.badgeBg,
+                            color: isToday ? "#0A0D16" : style.badgeInk,
+                          }}
+                        >
+                          {isToday ? "วันนี้" : ev.category}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {/* Upcoming Calendar Preview Strip */}
-          {upcomingEvents.length > 0 && (
-            <div className="pt-4 border-t border-[#0A0D16]/8 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-[14px] font-semibold text-[#273046]">
-                  กิจกรรมใกล้ถึง
-                </h3>
+          {/* RIGHT COLUMN (7 cols): 5 Houses Bento Tiles + Next Event Countdown + Services */}
+          <div className="lg:col-span-7 space-y-5">
+            {/* Top 3x2 Tactile Bento Tiles (5 Student Houses + All Services) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {HOUSE_TILES.map((house) => (
                 <Link
-                  href="/calendar"
-                  className="text-[13px] font-medium text-[#0B2499] hover:underline"
+                  key={house.id}
+                  href="/houses"
+                  className="rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between min-h-[84px] sm:min-h-[108px] transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: house.bg, color: house.ink }}
                 >
-                  เปิดปฏิทินทั้งหมด
+                  <span className="text-[11px] font-semibold opacity-80">
+                    {house.colorName}
+                  </span>
+                  <div className="space-y-0.5">
+                    <p className="text-[16px] font-semibold leading-tight">
+                      {house.name}
+                    </p>
+                    <p className="font-mono text-[12px] opacity-80 tabular-nums">
+                      {house.rooms}
+                    </p>
+                  </div>
                 </Link>
-              </div>
-              <ul className="divide-y divide-[#0A0D16]/6">
-                {upcomingEvents.map((ev) => (
-                  <li
-                    key={ev.id}
-                    className="py-2 flex items-baseline justify-between gap-4 text-[14px]"
-                  >
-                    <span className="text-[#0A0D16] font-medium truncate">
-                      {ev.title}
-                    </span>
-                    <span className="font-mono text-[12px] text-[#4B5565] shrink-0 tabular-nums">
-                      {ev.dateIso} {ev.timeLabel}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+              ))}
 
-        {/* Right: Existing Surasakmontree School Systems + Real Split QR Access Zone */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-[#0A0D16]/8 overflow-hidden flex flex-col justify-between">
-          <div className="p-5 md:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <img
-                  src="/images/logo-school.png"
-                  alt="ตราโรงเรียนสุรศักดิ์มนตรี"
-                  width={28}
-                  height={28}
-                  className="w-7 h-7 object-contain shrink-0"
-                />
-                <div>
-                  <h2 className="text-[18px] font-semibold text-[#0A0D16] leading-tight">
-                    ระบบโรงเรียนสุรศักดิ์มนตรี
-                  </h2>
-                  <p className="text-[13px] text-[#4B5565]">
-                    ลิงก์ตรงไปยังระบบเดิมของโรงเรียน
+              <Link
+                href="/houses"
+                className="rounded-2xl p-3.5 sm:p-4 bg-[#F3F5F9] hover:bg-[#E8ECF4] text-[#0A0D16] flex flex-col justify-between min-h-[84px] sm:min-h-[108px] transition-colors"
+              >
+                <span className="font-mono text-[12px] font-semibold text-[#0B2499]">
+                  ปี 2569
+                </span>
+                <div className="space-y-0.5">
+                  <p className="text-[15px] font-semibold leading-tight">
+                    เช็กคณะสีตามห้อง
                   </p>
+                  <p className="text-[12px] text-[#4B5565]">
+                    ค้นหา ม.1 ถึง ม.6
+                  </p>
+                </div>
+              </Link>
+            </div>
+
+            {/* Middle 2-Column Utility Row (Countdown Widget + Quick Services) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Countdown & Progress Card (like Image 1 "Exam 4 Oct") */}
+              <div className="rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/6 p-5 flex flex-col justify-between gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-[12px] font-medium text-[#667085]">
+                      กำหนดการถัดไป
+                    </p>
+                    <p className="text-[16px] font-semibold text-[#0A0D16] leading-snug line-clamp-2">
+                      {nextEvent ? nextEvent.title : settings.heroTitle}
+                    </p>
+                  </div>
+                  <Link
+                    href="/calendar"
+                    className="h-7 px-3 rounded-full bg-[#0A0D16] text-white text-[11px] font-semibold inline-flex items-center shrink-0 hover:bg-[#0B2499] transition-colors"
+                  >
+                    ดูตาราง
+                  </Link>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-[12px] text-[#4B5565]">
+                      {nextEvent ? formatThaiShortDate(nextEvent.dateIso) : `รุ่นที่ ${identity.generation}`}
+                    </span>
+                    <span className="font-mono text-[18px] font-semibold text-[#0B2499] tabular-nums">
+                      {upcomingEvents.length} กิจกรรม
+                    </span>
+                  </div>
+                  <div className="h-3 w-full rounded-full bg-[#E6EAF2] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#0B2499]"
+                      style={{
+                        width: `${Math.min(100, Math.max(25, upcomingEvents.length * 15))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Services Tile Grid (like Image 1 right card) */}
+              <div className="rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/6 p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[14px] font-semibold text-[#0A0D16]">
+                    บริการนักเรียนทั้งหมด
+                  </h2>
+                  {activePollCount > 0 && (
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E3F9EC] text-[#14532D] tabular-nums">
+                      โหวตเปิดอยู่ {activePollCount}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {SERVICE_SHORTCUTS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white border border-[#0A0D16]/6 hover:border-[#0B2499]/35 text-[#0A0D16] text-[13px] font-medium transition-colors"
+                      >
+                        <Icon size={16} weight="regular" className="text-[#0B2499] shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.title}</span>
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             </div>
 
-            <div className="divide-y divide-[#0A0D16]/8">
-              {schoolLinks.map((link) => (
-                <a
-                  key={link.id}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 py-3 hover:bg-[#F5F7FA] -mx-2 px-2 rounded-xl transition-colors duration-200"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-[#F5F7FA] text-[#273046] flex items-center justify-center shrink-0">
-                    {renderSchoolIcon(link.icon)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-semibold text-[#0A0D16] truncate">
-                      {link.title}
-                    </p>
-                    <p className="text-[13px] text-[#4B5565] truncate">
-                      {link.subtitle}
-                    </p>
-                  </div>
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* Signature Split White + Royal-Blue Real Scannable QR Code Strip */}
-          <div className="bg-[#0B2499] text-white px-5 py-4 flex items-center justify-between gap-4">
-            <div className="space-y-1.5 min-w-0">
-              <p className="text-[14px] font-semibold leading-snug">
-                {activePollCount > 0
-                  ? "สแกน QR เพื่อยืมอุปกรณ์หรือโหวตกิจกรรม"
-                  : "สแกน QR เพื่อยืมคืนร่มและอุปกรณ์กีฬา"}
-              </p>
-              <p className="text-[12px] text-white/80 font-mono tabular-nums">
-                {activePollCount > 0
-                  ? `โหวตเปิดอยู่ ${activePollCount} รายการ ใช้รหัสนักเรียน 5 หลัก`
-                  : `อุปกรณ์พร้อมยืม ${availableBorrowCount} รายการ ที่ห้องสภานักเรียน`}
-              </p>
-              <div className="pt-1 flex flex-wrap gap-2">
-                {activePollCount > 0 ? (
-                  <Link
-                    href="/votes"
-                    className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-white text-[#0B2499] text-[12px] font-semibold hover:bg-[#E2E8FB] transition-colors"
-                  >
-                    หน้าโหวต
-                  </Link>
-                ) : (
-                  <Link
-                    href="/calendar"
-                    className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-white text-[#0B2499] text-[12px] font-semibold hover:bg-[#E2E8FB] transition-colors"
-                  >
-                    ปฏิทินกิจกรรม
-                  </Link>
-                )}
-                <Link
-                  href="/borrow"
-                  className="inline-flex items-center justify-center h-8 px-3.5 rounded-lg bg-white/15 text-white text-[12px] font-medium hover:bg-white/25 transition-colors"
-                >
-                  ยืมคืน QR
-                </Link>
+            {/* Bottom Strip inside Dashboard: Existing Surasakmontree School Links */}
+            <div className="rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/6 p-4 md:p-5 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/images/logo-school.png"
+                  alt="ตราโรงเรียนสุรศักดิ์มนตรี"
+                  width={22}
+                  height={22}
+                  className="w-[22px] h-[22px] object-contain shrink-0"
+                />
+                <h2 className="text-[14px] font-semibold text-[#0A0D16]">
+                  ระบบเดิมของโรงเรียนสุรศักดิ์มนตรี
+                </h2>
               </div>
-            </div>
-            <div className="bg-white p-1.5 rounded-xl shrink-0">
-              <img
-                src="/api/qr?path=/borrow"
-                alt="QR Code สำหรับเข้าสู่หน้ายืมคืนอุปกรณ์สภานักเรียน"
-                width={76}
-                height={76}
-                className="w-[76px] h-[76px] block"
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {schoolLinks.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 p-3 rounded-xl bg-white border border-[#0A0D16]/6 hover:border-[#0B2499]/35 transition-colors"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-[#F3F5F9] text-[#0B2499] flex items-center justify-center shrink-0">
+                      {renderSchoolIcon(link.icon)}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[#0A0D16] truncate">
+                        {link.title}
+                      </p>
+                      <p className="text-[12px] text-[#667085] truncate">
+                        {link.subtitle}
+                      </p>
+                    </div>
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* ================================================================
-          BAND 4: REAL POSTER SHOWCASE (SEARCHABLE + FILTERABLE)
+          LIVE INSTAGRAM FEED & OFFICIAL ANNOUNCEMENTS
          ================================================================ */}
       <section aria-label="ข่าวและประกาศจากสภานักเรียน" className="space-y-5">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -472,7 +490,7 @@ export function HomeClient({
               ข่าวและประกาศจากสภา
             </h2>
             <p className="text-[14px] text-[#4B5565]">
-              โปสเตอร์และประกาศทางการทั้งหมดที่ผ่านการอนุมัติแล้ว
+              อัปเดตอัตโนมัติจาก Instagram @{instagramUsername} และประกาศทางการของสภานักเรียน
             </p>
           </div>
           <Link
@@ -488,19 +506,16 @@ export function HomeClient({
             <p className="text-[16px] font-semibold text-[#0A0D16]">
               ยังไม่มีโพสต์ข่าวหรือประกาศในขณะนี้
             </p>
-            <p className="text-[14px] text-[#4B5565] max-w-lg mx-auto leading-relaxed">
-              เชื่อมต่อฟีด Instagram {identity.instagram} ผ่าน Behold.so ในหน้าหลังบ้านเพื่อให้รูปโปสเตอร์ใหม่แสดงบนเว็บโดยอัตโนมัติ หรือเพิ่มประกาศเองได้ทันที
-            </p>
             <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
               <Link
                 href="/admin?tab=settings"
-                className="inline-flex items-center justify-center h-10 px-5 rounded-xl bg-[#0B2499] hover:bg-[#091D7D] text-white text-[14px] font-semibold transition-colors"
+                className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#0B2499] hover:bg-[#091D7D] text-white text-[14px] font-semibold transition-colors"
               >
                 เชื่อมต่อฟีด Instagram
               </Link>
               <Link
                 href="/admin?tab=create"
-                className="inline-flex items-center justify-center h-10 px-5 rounded-xl bg-[#F5F7FA] hover:bg-[#E2E8FB] text-[#0A0D16] text-[14px] font-medium transition-colors"
+                className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#F3F5F9] hover:bg-[#E2E8FB] text-[#0A0D16] text-[14px] font-medium transition-colors"
               >
                 เพิ่มประกาศเองในหลังบ้าน
               </Link>
@@ -508,7 +523,6 @@ export function HomeClient({
           </div>
         ) : (
           <div className="space-y-6">
-            {/* Official CMS Announcements (when published via /admin) */}
             {news.length > 0 && (
               <>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -528,7 +542,7 @@ export function HomeClient({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="ค้นหาชื่อกิจกรรม กีฬาสี หรือประกาศ"
-                      className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-[#D8DEE9] text-[14px] text-[#0A0D16] placeholder:text-[#667085]"
+                      className="w-full h-11 pl-10 pr-4 rounded-full bg-white border border-[#D8DEE9] text-[14px] text-[#0A0D16] placeholder:text-[#667085]"
                     />
                   </div>
 
@@ -546,10 +560,10 @@ export function HomeClient({
                           role="tab"
                           aria-selected={selected}
                           onClick={() => setActiveCategory(cat)}
-                          className={`h-10 px-4 rounded-xl text-[14px] font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+                          className={`h-10 px-4 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                             selected
                               ? "bg-[#0B2499] text-white font-semibold"
-                              : "bg-white border border-[#D8DEE9] text-[#273046] hover:bg-[#EBEFF7]"
+                              : "bg-white border border-[#D8DEE9] text-[#273046] hover:bg-[#F3F5F9]"
                           }`}
                         >
                           {cat}
@@ -559,26 +573,7 @@ export function HomeClient({
                   </div>
                 </div>
 
-                {filteredNews.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-[#0A0D16]/8 p-10 text-center space-y-3">
-                    <p className="text-[16px] font-semibold text-[#0A0D16]">
-                      ไม่พบข่าวที่ตรงกับคำค้นหา
-                    </p>
-                    <p className="text-[14px] text-[#4B5565]">
-                      ลองล้างตัวกรองหรือพิมพ์คำค้นอื่นเพื่อดูประกาศทั้งหมด
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery("");
-                        setActiveCategory("ทั้งหมด");
-                      }}
-                      className="h-10 px-5 rounded-xl bg-[#0B2499] text-white text-[14px] font-semibold cursor-pointer"
-                    >
-                      แสดงข่าวทั้งหมด
-                    </button>
-                  </div>
-                ) : (
+                {filteredNews.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     {filteredNews.map((item) => (
                       <Link
@@ -601,9 +596,6 @@ export function HomeClient({
                             <h3 className="text-[15px] font-semibold text-[#0A0D16] leading-snug line-clamp-2 group-hover:text-[#0B2499] transition-colors">
                               {item.title}
                             </h3>
-                            <p className="text-[13px] text-[#4B5565] line-clamp-2 leading-relaxed">
-                              {item.summary}
-                            </p>
                           </div>
                           <p className="text-[12px] font-mono text-[#667085] tabular-nums pt-2 border-t border-[#0A0D16]/6">
                             {item.specDate}
@@ -616,59 +608,43 @@ export function HomeClient({
               </>
             )}
 
-            {/* Live Instagram Feed Grid via Behold.so */}
             {instagramPosts.length > 0 && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[14px] font-semibold text-[#273046]">
-                    อัปเดตอัตโนมัติจาก Instagram @{instagramUsername}
-                  </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {instagramPosts.map((post) => (
                   <a
-                    href={`https://www.instagram.com/${instagramUsername}/`}
+                    key={post.id}
+                    href={post.permalink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[13px] font-medium text-[#0B2499] hover:underline"
+                    className="group bg-white rounded-2xl border border-[#0A0D16]/8 hover:border-[#0B2499]/35 overflow-hidden flex flex-col transition-colors duration-200"
                   >
-                    เปิดหน้า Instagram ทั้งหมด
-                  </a>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                  {instagramPosts.map((post) => (
-                    <a
-                      key={post.id}
-                      href={post.permalink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group bg-white rounded-2xl border border-[#0A0D16]/8 hover:border-[#0B2499]/35 overflow-hidden flex flex-col transition-colors duration-200"
-                    >
-                      <div className="aspect-[4/5] w-full bg-[#EBEEF5] overflow-hidden">
-                        <img
-                          src={post.imageUrl}
-                          alt={post.caption.slice(0, 80)}
-                          loading="lazy"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                        <div className="space-y-1.5">
-                          <span className="inline-block text-[12px] font-semibold text-[#0B2499]">
-                            {post.mediaType === "VIDEO"
-                              ? "วิดีโอ IG"
-                              : post.mediaType === "CAROUSEL_ALBUM"
-                                ? "อัลบั้ม IG"
-                                : "Instagram"}
-                          </span>
-                          <p className="text-[14px] font-medium text-[#0A0D16] leading-relaxed line-clamp-3 group-hover:text-[#0B2499] transition-colors">
-                            {post.caption}
-                          </p>
-                        </div>
-                        <p className="text-[12px] font-mono text-[#667085] tabular-nums pt-2 border-t border-[#0A0D16]/6">
-                          {post.dateLabel}
+                    <div className="aspect-[4/5] w-full bg-[#EBEEF5] overflow-hidden">
+                      <img
+                        src={post.imageUrl}
+                        alt={post.caption.slice(0, 80)}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <span className="inline-block text-[12px] font-semibold text-[#0B2499]">
+                          {post.mediaType === "VIDEO"
+                            ? "วิดีโอ IG"
+                            : post.mediaType === "CAROUSEL_ALBUM"
+                              ? "อัลบั้ม IG"
+                              : "Instagram"}
+                        </span>
+                        <p className="text-[14px] font-medium text-[#0A0D16] leading-relaxed line-clamp-3 group-hover:text-[#0B2499] transition-colors">
+                          {post.caption}
                         </p>
                       </div>
-                    </a>
-                  ))}
-                </div>
+                      <p className="text-[12px] font-mono text-[#667085] tabular-nums pt-2 border-t border-[#0A0D16]/6">
+                        {post.dateLabel}
+                      </p>
+                    </div>
+                  </a>
+                ))}
               </div>
             )}
           </div>
@@ -676,13 +652,13 @@ export function HomeClient({
       </section>
 
       {/* ================================================================
-          BAND 5: 4 OFFICIAL FLAGSHIP PROJECTS + COUNCIL VISION
+          OFFICIAL PROJECTS + COUNCIL VISION
          ================================================================ */}
       <section
         aria-label="โครงการเด่นและวิสัยทัศน์สภานักเรียน"
         className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-[#0A0D16]/8 p-6 space-y-5">
+        <div className="lg:col-span-7 bg-white rounded-[24px] border border-[#0A0D16]/8 p-5 sm:p-6 space-y-4 sm:space-y-5">
           <div className="space-y-1">
             <h2 className="text-[20px] font-semibold text-[#0A0D16]">
               โครงการเด่นของสภานักเรียน
@@ -692,11 +668,11 @@ export function HomeClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {projects.map((proj) => (
               <div
                 key={proj.id}
-                className="p-4 rounded-xl bg-[#F5F7FA] space-y-1.5"
+                className="p-4 rounded-2xl bg-[#F8F9FC] border border-[#0A0D16]/5 space-y-1.5"
               >
                 <p className="text-[12px] font-semibold text-[#0B2499]">
                   {proj.category}
@@ -712,7 +688,7 @@ export function HomeClient({
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-[#0A0D16]/8 p-6 space-y-4">
+        <div className="lg:col-span-5 bg-white rounded-[24px] border border-[#0A0D16]/8 p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-3">
             <img
               src="/images/logo-council.png"
@@ -743,12 +719,18 @@ export function HomeClient({
             ))}
           </ul>
 
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap items-center gap-2.5">
             <Link
               href="/members"
-              className="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-[#F5F7FA] hover:bg-[#E2E8FB]/60 text-[#0B2499] text-[14px] font-semibold transition-colors"
+              className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#F3F5F9] hover:bg-[#E2E8FB] text-[#0B2499] text-[14px] font-semibold transition-colors"
             >
               ดูรายชื่อคณะกรรมการรุ่นที่ 55
+            </Link>
+            <Link
+              href="/about"
+              className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-white border border-[#D8DEE9] hover:bg-[#F3F5F9] text-[#273046] text-[14px] font-medium transition-colors"
+            >
+              ข้อมูลสภานักเรียน
             </Link>
           </div>
         </div>

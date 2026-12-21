@@ -25,8 +25,8 @@ export default async function HomePage() {
   const todayIso = new Date().toISOString().slice(0, 10);
   const futureEvents = snapshot.events.filter((e) => e.dateIso >= todayIso);
   const previewEvents = (
-    futureEvents.length > 0 ? futureEvents : snapshot.events.slice(-4)
-  ).slice(0, 4);
+    futureEvents.length > 0 ? futureEvents : snapshot.events.slice(-6)
+  ).slice(0, 6);
 
   return (
     <HomeClient
@@ -40,9 +40,6 @@ export default async function HomePage() {
       instagramUsername={igFeed.username}
       upcomingEvents={previewEvents}
       activePollCount={snapshot.polls.length}
-      availableBorrowCount={
-        snapshot.borrowItems.filter((item) => item.status === "available").length
-      }
     />
   );
 }

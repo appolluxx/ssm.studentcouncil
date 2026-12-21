@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkRateLimit,
   createStudentSessionToken,
@@ -11,7 +13,11 @@ import {
   isValidBeholdFeedUrl,
   parseBeholdPayload,
 } from "../src/lib/instagram/behold";
-import { extractEventsFromPostHeuristic } from "../src/lib/ai/extract-ig-events";
+import {
+  extractCalendarEventsFromInstagramPosts,
+  extractEventsFromPostHeuristic,
+} from "../src/lib/ai/extract-ig-events";
+import { INITIAL_MEMBERS } from "../src/lib/data/seed-data";
 import {
   castSecretBallotLocal,
   createAdminBorrowItemLocal,
@@ -616,5 +622,227 @@ describe("Behold.so Instagram Auto-Sync & AI Calendar Event Extraction", () => {
     });
     expect(secondSync.added).toHaveLength(0);
     expect(secondSync.skipped).toBe(7);
+  });
+
+  it("calls Groq AI (openai/gpt-oss-120b) when GROQ_API_KEY is set and returns parsed Thai schedule events", async () => {
+    const originalGroqKey = process.env.GROQ_API_KEY;
+    const originalGroqModel = process.env.GROQ_MODEL;
+    const originalGeminiKey = process.env.GEMINI_API_KEY;
+    const originalFetch = global.fetch;
+
+    try {
+      process.env.GROQ_API_KEY = "test-groq-api-key-placeholder";
+      delete process.env.GROQ_MODEL;
+      delete process.env.GEMINI_API_KEY;
+
+      const samplePost = {
+        id: "ig-groq-1",
+        permalink: "https://www.instagram.com/p/GROQ123/",
+        imageUrl: "https://behold.pictures/groq/medium.webp",
+        mediaType: "IMAGE" as const,
+        timestamp: "2026-12-10T09:00:00+0000",
+        dateLabel: "10 ธ.ค. 69",
+        caption:
+          "ประกาศกิจกรรมวันกีฬาสีราชพฤกษ์เกมส์ วันที่ 20 ธันวาคม 2569 เวลา 08.30 น. ณ สนามฟุตบอลหลัก",
+      };
+
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  events: [
+                    {
+                      title: "วันกีฬาสีราชพฤกษ์เกมส์",
+                      description: "การแข่งขันกีฬาสีประจำปีทั้ง 5 คณะสี",
+                      category: "กีฬาสี",
+                      location: "สนามฟุตบอลหลัก",
+                      dateIso: "2026-12-20",
+                      timeLabel: "08:30",
+                      sourceInstagramId: "ig-groq-1",
+                      sourcePermalink: "https://www.instagram.com/p/GROQ123/",
+                    },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+      } as unknown as Response);
+
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const result = await extractCalendarEventsFromInstagramPosts([samplePost]);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [calledUrl, calledInit] = fetchMock.mock.calls[0] as [
+        string,
+        RequestInit,
+      ];
+      expect(calledUrl).toBe("https://api.groq.com/openai/v1/chat/completions");
+      expect(calledInit.method).toBe("POST");
+      const headers = calledInit.headers as Record<string, string>;
+      expect(headers.Authorization).toBe("Bearer test-groq-api-key-placeholder");
+
+      const parsedBody = JSON.parse(String(calledInit.body));
+      expect(parsedBody.model).toBe("openai/gpt-oss-120b");
+      expect(parsedBody.response_format).toEqual({ type: "json_object" });
+
+      expect(result.engine).toBe("groq-ai");
+      expect(result.events).toHaveLength(1);
+      expect(result.events[0]).toEqual({
+        title: "วันกีฬาสีราชพฤกษ์เกมส์",
+        description: "การแข่งขันกีฬาสีประจำปีทั้ง 5 คณะสี",
+        category: "กีฬาสี",
+        location: "สนามฟุตบอลหลัก",
+        dateIso: "2026-12-20",
+        timeLabel: "08:30",
+        sourceInstagramId: "ig-groq-1",
+        sourcePermalink: "https://www.instagram.com/p/GROQ123/",
+      });
+    } finally {
+      if (originalGroqKey === undefined) delete process.env.GROQ_API_KEY;
+      else process.env.GROQ_API_KEY = originalGroqKey;
+
+      if (originalGroqModel === undefined) delete process.env.GROQ_MODEL;
+      else process.env.GROQ_MODEL = originalGroqModel;
+
+      if (originalGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = originalGeminiKey;
+
+      global.fetch = originalFetch;
+    }
+  });
+
+  it("falls back gracefully to thai-nlp engine when Groq API returns HTTP 500", async () => {
+    const originalGroqKey = process.env.GROQ_API_KEY;
+    const originalGroqModel = process.env.GROQ_MODEL;
+    const originalGeminiKey = process.env.GEMINI_API_KEY;
+    const originalFetch = global.fetch;
+
+    try {
+      process.env.GROQ_API_KEY = "test-groq-api-key-placeholder";
+      delete process.env.GROQ_MODEL;
+      delete process.env.GEMINI_API_KEY;
+
+      const samplePost = {
+        id: "ig-groq-500",
+        permalink: "https://www.instagram.com/p/FALLBACK500/",
+        imageUrl: "https://behold.pictures/fallback/medium.webp",
+        mediaType: "IMAGE" as const,
+        timestamp: "2026-12-12T08:00:00+0000",
+        dateLabel: "12 ธ.ค. 69",
+        caption:
+          "ประกาศกิจกรรม Friday Showcase\n📅 19 ธันวาคม 2569\n⏰ เวลา 15.30 น.\n📍 โดมอเนกประสงค์",
+      };
+
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => ({ error: { message: "Upstream server error" } }),
+      } as unknown as Response);
+
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const result = await extractCalendarEventsFromInstagramPosts([samplePost]);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][0]).toBe(
+        "https://api.groq.com/openai/v1/chat/completions"
+      );
+      expect(result.engine).toBe("thai-nlp");
+      expect(result.events).toHaveLength(1);
+      expect(result.events[0].dateIso).toBe("2026-12-19");
+      expect(result.events[0].timeLabel).toBe("15:30");
+      expect(result.events[0].sourceInstagramId).toBe("ig-groq-500");
+    } finally {
+      if (originalGroqKey === undefined) delete process.env.GROQ_API_KEY;
+      else process.env.GROQ_API_KEY = originalGroqKey;
+
+      if (originalGroqModel === undefined) delete process.env.GROQ_MODEL;
+      else process.env.GROQ_MODEL = originalGroqModel;
+
+      if (originalGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = originalGeminiKey;
+
+      global.fetch = originalFetch;
+    }
+  });
+});
+
+describe("Gen 55 Council Directory Photos & Public Senior Portfolio Queue", () => {
+  beforeEach(() => {
+    resetLocalStoreForTests();
+  });
+
+  it("ensures all 31 members in INITIAL_MEMBERS define /images/members/ photoUrl and matching files exist on disk", () => {
+    expect(INITIAL_MEMBERS).toHaveLength(31);
+
+    const seenPhotos = new Set<string>();
+    for (const member of INITIAL_MEMBERS) {
+      expect(member.photoUrl).toBeTruthy();
+      expect(member.photoUrl).toMatch(/^\/images\/members\/[a-z0-9-]+\.webp$/);
+      seenPhotos.add(member.photoUrl!);
+
+      const diskPath = path.join(
+        process.cwd(),
+        "public",
+        member.photoUrl!.replace(/^\//, "")
+      );
+      expect(
+        fs.existsSync(diskPath),
+        `Expected member photo file to exist: ${diskPath}`
+      ).toBe(true);
+      expect(fs.statSync(diskPath).size).toBeGreaterThan(0);
+    }
+
+    expect(seenPhotos.size).toBe(31);
+  });
+
+  it("saves createAdminPortfolioLocal with submitForReview: true as pending_review while preserving consentConfirmed: true", () => {
+    const created = createAdminPortfolioLocal({
+      ownerDisplayName: "รุ่นพี่ 69 (นามแฝง)",
+      graduationYearBe: 2569,
+      university: "จุฬาลงกรณ์มหาวิทยาลัย",
+      faculty: "คณะวิศวกรรมศาสตร์",
+      admissionRound: "รอบที่ 1 Portfolio",
+      fileUrl: "/uploads/portfolios/sample-pf-69.pdf",
+      consentConfirmed: true,
+      submitForReview: true,
+      actorName: "รุ่นพี่ (รุ่นพี่ 69)",
+      actorRole: "editor",
+    });
+
+    expect(created.status).toBe("pending_review");
+    expect(created.consentConfirmed).toBe(true);
+
+    const inAdminQueue = getAdminSnapshot().portfolios.find(
+      (p) => p.id === created.id
+    );
+    expect(inAdminQueue?.status).toBe("pending_review");
+    expect(inAdminQueue?.consentConfirmed).toBe(true);
+
+    // Must remain hidden from public directory until an Approver approves it
+    expect(getPublicSnapshot().portfolios.some((p) => p.id === created.id)).toBe(
+      false
+    );
+
+    const approved = transitionContentStatusLocal({
+      id: created.id,
+      entityType: "portfolio",
+      status: "published",
+      actorName: "ประธานนักเรียน",
+      actorRole: "approver",
+    });
+    expect(approved.ok).toBe(true);
+
+    const published = getPublicSnapshot().portfolios.find(
+      (p) => p.id === created.id
+    );
+    expect(published?.status).toBe("published");
+    expect(published?.consentConfirmed).toBe(true);
   });
 });
